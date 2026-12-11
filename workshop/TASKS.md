@@ -345,7 +345,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B8c Nordic price by hour of day from the previous month | 21.13 | 16.68 | 15.19 | 14.02 |
 | A8 seasonal French nuclear availability | 20.28 | 14.76 | 13.61 | 19.97 |
 | B11 German hard coal capped at its 2024 maximum output, 10 GW | 20.20 | 14.75 | 13.53 | 20.28 |
-| A9 wind and solar bids by support cohort (Hirth 2026), on top of B11 (**current `main`**) | XX |
+| A9 wind and solar bids by support cohort (Hirth 2026), on top of B11 (**current `main`**) | 20.20 | 14.69 | 13.53 | 20.85 |
 
 Current `main`: price bias Jan +7.1, Jun −4.5. Price correlation Jan 0.84,
 Jun 0.94 (0.935).
@@ -481,10 +481,12 @@ Jun 0.94 (0.935).
 - The paper's measured response rates (wind 27 %, solar 9 % in 2025) are **not** used: the 2025
   values include the test week, and without the flexibility that absorbs the rest in reality
   (batteries, flexible demand) they push the price to −150.
-- Result: June negative hours 1 → 11 (observed 32), all 11 in observed negative hours (no false
-  alarm), at the weekend. price_mae Jun 14.76 → 14.70, Jan unchanged. Curtailment Jun
-  19.97 → 20.82. A first version with the middle of each range (−20 flat) gave Jun 15.34
-  (too deep on Saturday). Test week, model only: 0 → 2 negative hours.
+- Result, re-scored on top of B11: June negative hours 1 → 11 (observed 32), all 11 in observed
+  negative hours (no false alarm), at the weekend. price_mae Jun 14.75 → 14.69, Jan unchanged
+  (20.20). Curtailment Jun 20.24 → 20.85, Jan 13.51 → 13.53. A first version with the middle of each range (−20 flat) gave Jun 15.34
+  (too deep on Saturday). Test week, model only: 0 → 2 negative hours (minimum −6),
+  mean price and curtailment unchanged (54.0 EUR/MWh, 334 → 336 GWh). The handed-in file
+  (A8 + B11) is not regenerated; with A9 it would differ only in these hours.
 - Not reached: the weekday negatives of 23 and 24 June (−20 to −33). There the model exports
   about 19 GW at midday, of which ~7 GW over non-Core borders (DK, CH, Nordics) — for B.
 - Figure: `workshop/negative_prices/negative_preise.png`.
