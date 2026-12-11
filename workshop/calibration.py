@@ -18,6 +18,9 @@ Changes that need the full workflow (for example another number of nodes) go
 into a config file instead; see workshop/BACKCAST.md.
 """
 
+from pathlib import Path
+
+import numpy as np
 import pandas as pd
 import pypsa
 
@@ -77,8 +80,74 @@ def _price_changes(n: pypsa.Network) -> None:
 # --- Person B: curtailment -------------------------------------------------
 
 
+HERE = Path(__file__).resolve().parent
+WIND_MAPPING = HERE.parent / "data/backcast/wind_cf_mapping.csv"
+
+# Offshore wind in the Baltic Sea at the end of 2024, GW (Deutsche WindGuard,
+# "Status des Offshore-Windenergieausbaus in Deutschland, Jahr 2024"). No new
+# Baltic farm went online in 2025; all additions were in the North Sea.
+OFFSHORE_BALTIC_GW = 1.8
+# Model buses east of this longitude lie on the Baltic coast.
+BALTIC_MIN_LON = 11.0
+
+WIND_CARRIERS = {"onwind": "onwind", "offwind": "offwind-ac"}
+
+
+def german_wind(n: pypsa.Network, carrier: str) -> pd.Index:
+    g = n.generators
+    return g.index[(g.carrier == carrier) & (g.bus.map(n.buses.country) == "DE")]
+
+
+def fleet_cf(n: pypsa.Network, carrier: str) -> pd.Series:
+    """Capacity-weighted hourly capacity factor of a German wind carrier."""
+    gi = german_wind(n, carrier)
+    p_nom = n.generators.p_nom[gi]
+    return n.generators_t.p_max_pu[gi].mul(p_nom).sum(axis=1) / p_nom.sum()
+
+
+def reallocate_offshore(n: pypsa.Network) -> None:
+    """
+    Move German offshore capacity from the Baltic to the North Sea.
+
+    PyPSA-Eur spreads the national total by near-shore potential, which puts
+    half of it at Baltic nodes. In reality about 80 % is in the North Sea. The
+    total and the distribution between nodes within each sea are kept.
+    """
+    gi = german_wind(n, WIND_CARRIERS["offwind"])
+    p_nom = n.generators.p_nom[gi]
+    baltic = n.buses.x[n.generators.bus[gi]].values > BALTIC_MIN_LON
+    total = p_nom.sum()
+    target_baltic = min(OFFSHORE_BALTIC_GW * 1e3, total)
+    p_nom[baltic] *= target_baltic / p_nom[baltic].sum()
+    p_nom[~baltic] *= (total - target_baltic) / p_nom[~baltic].sum()
+    n.generators.loc[gi, "p_nom"] = p_nom
+    for attr in ("p_nom_min", "p_nom_max"):
+        n.generators.loc[gi, attr] = p_nom
+
+
+def map_wind_availability(n: pypsa.Network, mapping: pd.DataFrame) -> None:
+    """
+    Map the hourly German fleet capacity factor of onshore and offshore wind
+    onto the distribution of measured 2025 output (curtailment added back).
+
+    Every German generator of the carrier is scaled by the same factor in a
+    given hour, so the spatial pattern of the weather is kept.
+    """
+    for key, carrier in WIND_CARRIERS.items():
+        gi = german_wind(n, carrier)
+        cf = fleet_cf(n, carrier)
+        target = np.interp(cf, mapping[f"{key}_model"], mapping[f"{key}_target"])
+        ratio = pd.Series(np.where(cf > 1e-3, target / cf.clip(lower=1e-3), 1.0), cf.index)
+        n.generators_t.p_max_pu[gi] = (
+            n.generators_t.p_max_pu[gi].mul(ratio, axis=0).clip(0.0, 1.0)
+        )
+
+
 def _curtailment_changes(n: pypsa.Network) -> None:
     """All changes of Person B (curtailment_daily_mae_gwh)."""
+    # B1: wind. Fitted by workshop/fit_wind.py, see workshop/TASKS.md.
+    reallocate_offshore(n)
+    map_wind_availability(n, pd.read_csv(WIND_MAPPING))
 
 
 def calibrate(n: pypsa.Network, variant: str, config: dict) -> None:
