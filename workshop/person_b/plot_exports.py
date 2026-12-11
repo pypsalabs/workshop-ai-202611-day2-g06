@@ -32,12 +32,12 @@ for ax, (w, fn) in zip(axes, [("2025-01-06", "pp_2025-01-01.json"), ("2025-06-23
         n = pypsa.Network(f"results/de-backcast-2025/backcast/weeks/{w}/solved_{v}.nc")
         e = de_net_export(n); e = e[(e.index >= start) & (e.index < end)]
         ax.plot(e.index, e.values, color=col, lw=1.4)
-        ax.text(e.index[-1], e.values[-1], f" model {v}", fontsize=7.5, va="center")
         print(w, v, "mean %.1f max %.1f GW" % (e.mean(), e.max()))
     ax.plot(m.index, m.values, color="#222222", lw=1.4)
-    ax.text(m.index[-1], m.values[-1], " observed", fontsize=7.5, va="center")
     print(w, "observed mean %.1f max %.1f GW" % (m.mean(), m.max()))
     ax.axhline(0, color="#222222", lw=0.6)
     ax.set_title(f"Week of {start:%d %b}", loc="left", fontsize=9)
+st.legend_squares(axes[0], [(st.BLUE, "model, market run"), (st.NEUTRAL, "model, grid run"),
+                            ("#222222", "observed")], loc="lower left", ncol=3)
 fig.suptitle("Net export of Germany-Luxembourg, 2025, GW (positive = export)", x=0.01, ha="left", fontweight="bold")
-fig.savefig("workshop/figures/net_export_model_vs_observed.png", dpi=300)
+fig.savefig("workshop/figures/net_export_current.png", dpi=300)

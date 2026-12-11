@@ -260,7 +260,7 @@ text(s, 0.5, 5.1, 6.1, 2.3, [
 ], size=14, bullet=True)
 text(s, 6.9, 5.1, 6.1, 2.3, [
     "B5: gas CHP must run for district heating: 6 GW in January, 2.4 GW in summer (next slide)",
-    "Solar is now a small share, as in reality; the bars follow the wind",
+    "Wind is now most of it, as in reality; solar only on sunny days with wind",
 ], size=14, bullet=True)
 notes(s, "The by-technology chart clips per technology, so its totals are a bit above the scored ones.")
 
@@ -323,6 +323,26 @@ notes(s, "A small gain, but all four scores improve and the reason holds for any
          "(about 0.2 GWh per day). Script: workshop/person_b/plot_coal_market.py; change: coal_market_fleet() "
          "in workshop/calibration.py.")
 
+# 11 What did not work
+s = slide_with_title("What we tried and did not adopt")
+image(s, FIG / "sensitivity_line_limit.png", 0.2, 1.3, 6.4, 3.0)
+image(s, FIG / "experiment_fixed_trade.png", 6.7, 1.3, 6.4, 3.0)
+text(s, 0.4, 4.4, 6.2, 3.0, [
+    "Tighter German lines (50 % instead of 70 % of the rating, B4)",
+    "  January fits exactly, June doubles; a seasonal line factor would be tuning",
+    "Weather-dependent line rating (B9, the opposite direction)",
+    "  Factor at its +30 % cap in 92 % of hours: curtailment halves (Jan 171, Jun 109 GWh)",
+], size=13, bullet=True)
+text(s, 6.9, 4.4, 6.2, 3.0, [
+    "Grid run keeps the market's cross-border trade (B6, real redispatch)",
+    "  Overshoots 2–3× (Jan 782, Jun 720 GWh against 322, 230), even with JAO limits",
+    "Neighbours' nuclear by month from 2024 output (B10)",
+    "  June price better, January price and June curtailment worse; A8 kept instead",
+], size=13, bullet=True)
+notes(s, "All documented with numbers in PERSON_B.md (B4, B6, B9, B10); A6 (automatic calibration) in TASKS.md. "
+         "The line results bracket the model: tighter lines fit January but double June, looser lines halve both. "
+         "Also caught on the way: a solar split that lost half the PV and looked too good (June MAE 18.8).")
+
 # 10c Test week prediction (model only, no observed data of the test week)
 s = slide_with_title("Our prediction for the test week, 15–21 September",
                      "Handed in: workshop/submission/2025-09-15.csv. Model lines only, the organisers score it")
@@ -348,23 +368,6 @@ notes(s, "Windy start and end of the week, so lower prices on Mon, Tue and Sun; 
          "only when PV and wind are marginal in the whole zone. Evening peaks reach 160 EUR/MWh on Thu and Fri. "
          "With A8 (less French nuclear in September) the week mean rose from 39.5 to 54 EUR/MWh. Day sums are by UTC day; the hand-in file covers Sun 14 Sep 22:00 to Sun 21 Sep 21:00 UTC.")
 
-# 11 What did not work
-s = slide_with_title("What we tried and did not adopt")
-image(s, FIG / "sensitivity_line_limit.png", 0.2, 1.3, 6.4, 3.0)
-image(s, FIG / "experiment_fixed_trade.png", 6.7, 1.3, 6.4, 3.0)
-text(s, 0.4, 4.4, 6.2, 3.0, [
-    "Tighter German lines (50 % instead of 70 % of the rating)",
-    "  January fits exactly, June doubles",
-    "  A seasonal line factor would be tuning, and physics points the other way (cold lines carry more)",
-], size=14, bullet=True)
-text(s, 6.9, 4.4, 6.2, 3.0, [
-    "Grid run keeps the market's cross-border trade (real redispatch)",
-    "  Overshoots 2–3× (Jan 782, Jun 720 GWh against 322, 230), even with JAO limits",
-    "  The copper-plate market trades what the German grid cannot deliver: not adopted",
-    "Bug caught: a solar split lost half the PV and looked too good (June MAE 18.8)",
-], size=14, bullet=True)
-notes(s, "Both are documented with numbers in PERSON_B.md (B4, B6). The bug was caught by a with/without run.")
-
 # 12 Open points
 s = slide_with_title("Open points and next steps")
 text(s, 0.5, 1.4, 12.3, 5.8, [
@@ -375,7 +378,7 @@ text(s, 0.5, 1.4, 12.3, 5.8, [
     "  the German grid cannot carry; worst on 23 and 27 June",
     "June evening price still 28–36 EUR/MWh too low at 20–22 h; France itself now fits (58 against 62)",
     "GB, IT and ES still missing: they need an hourly price model, not a flat price",
-    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 14)",
+    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 15)",
 ], size=18, bullet=True)
 notes(s, "All data for the test week that we use (JAO limits, fuel prices, Nordic prices of August, 2024 "
          "availability profiles, temperatures) are pre-auction or weather inputs, so the submission follows the rules. "
