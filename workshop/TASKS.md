@@ -141,9 +141,9 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 
 | Priority | Task | Difficulty (organisers) | Owner | Status | Effect on scores |
 |---|---|---|---|---|---|
-| 1 | Fuel prices: monthly gas price, check the lignite merit order | basis | A | done | price_mae Jan 22.24 → 21.74, Jun 18.73 → 17.69; curtailment Jan 20.44 → 19.35, Jun 72.53 → 73.27 |
-| 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | done | thermal unavailability (EWI) and German biomass capacity factor 0.45: price_mae Jan 21.74 → 28.18, Jun 17.69 → 18.68 (price correlation Jan 0.84 → 0.92, night prices now too high, see must-run); curtailment Jan 19.35 → 34.23, Jun 73.27 → 45.22 |
-| 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | done | lignite 4 GW + gas CHP 1.5 GW must-run, biomass flat: price_mae Jan 28.18 → 27.51, Jun 18.68 → 16.67; curtailment Jan 34.23 → 26.93, Jun 45.22 → 63.16 |
+| 1 | Fuel prices: monthly gas price, check the lignite merit order | basis | A | done | see log A1 |
+| 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | done | see log A2 |
+| 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | done | see log A3 |
 | 4 | 1.2 Negative bids for wind and solar | medium | A | open | |
 | later | 2.2 Linear start-up costs | hard | A | open | |
 | 1 | 1.3 Wind capacity factors (offshore first) | medium | B | done | see log B1 |
@@ -205,3 +205,72 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
   availability will change this. Pull and rerun before you compare scores.
 - **Next for B:** 3.1 is "don't try" according to the organisers. Next is
   solar that the TSO cannot curtail, and `s_max_pu`.
+
+### A1 fuel prices (done)
+- `workshop/calibration.py` → `_fuel_prices()`, for all countries:
+  - The cost data had lignite at 7.94 EUR/MWh thermal, the same as hard coal
+    (7.82), so lignite plants cost more than hard coal plants (92–119 against
+    76–103 EUR/MWh) and barely ran.
+  - Gas: TTF front-month index of EEX, set before each month, so it is known
+    before every auction (also in the test week). It is multiplied by 1.11
+    for the lower heating value, plus 0.5 transport.
+  - Hard coal: 14.30 + 1.25 transport. Lignite: 3.10. Both from the EWI
+    Merit-Order Tool 2025 documentation.
+- Result: the merit order is lignite < hard coal < gas, and lignite runs as
+  base load in January.
+
+### A2 plant availability (done)
+- `_thermal_availability()`: average unavailability (EWI, Table 5) for all
+  countries: lignite 13 %, hard coal 20 %, gas 13 %, oil and waste 15 %.
+- `_biomass_availability()`: German biomass capacity factor 0.45 instead of
+  1.0 (36 TWh from 9.1 GW in 2024, Energy-Charts). 2024 is used because the
+  2025 total includes the test week.
+- **Correction:** B1 was pulled in before the A2 runs. The A2 numbers in
+  commit `2ab1c27` therefore include B1. The table below compares with the
+  fuel + B1 state from log B1.
+
+### A3 must-run floors (done)
+- `_must_run()`: German lignite 4 GW and gas CHP 1.5 GW in every hour. The
+  BNetzA report on minimum generation (2021) found 13–14 GW of conventional
+  generation in hours with negative prices in 2019/20. About 8 GW of that was
+  nuclear, which leaves about 5.5 GW. **The split between lignite and gas is
+  our assumption.**
+- `_biomass_must_run()`: German biomass feeds in flat at its capacity factor
+  (mostly biogas on fixed EEG tariffs).
+
+### Scores, step by step (each row on top of the one before)
+
+| Step | price_mae Jan | price_mae Jun | curtailment Jan | curtailment Jun |
+|---|---|---|---|---|
+| Baseline | 22.24 | 18.73 | 20.44 | 72.53 |
+| A1 fuel prices | 21.74 | 17.69 | 19.35 | 73.27 |
+| B1 wind | 25.98 | 18.36 | 31.64 | 46.59 |
+| A2a thermal availability | 26.79 | 18.23 | 30.87 | 46.92 |
+| A2b biomass CF 0.45 | 28.18 | 18.68 | 34.23 | 45.22 |
+| A3a must-run lignite and gas | 27.51 | 17.39 | 31.87 | 52.38 |
+| A3b biomass flat (**current `main`**) | 27.51 | 16.67 | 26.93 | 63.16 |
+
+Current `main`: price bias Jan +19.2, Jun −0.8. Price correlation Jan 0.92,
+Jun 0.90.
+
+### Open points for A (next session)
+- **January is too high by about 20 EUR/MWh.** Error by time of day (model
+  minus observed): night +40, morning and day +14, evening +6, late +23. At
+  night hard coal sets the price (93–127 EUR/MWh) while lignite runs anyway.
+  Must-run does not change that. Candidates:
+  - start-up costs (2.2), because lignite bids below its costs at night
+    instead of shutting down;
+  - cross-border limits and neighbours, because the January price stays at
+    about 80–100 even on the windy 6 and 7 Jan;
+  - check the VOM of the cost data: lignite and coal 4.1, CCGT 5.7 EUR/MWh,
+    against 1.3–1.7 at EWI.
+- **June:** midday is +10 too high and the evening −20 too low. Next task
+  is 4, negative bids for wind and solar.
+- The biomass cap (A2b) makes January worse (+1.4). It is well sourced; keep
+  it unless a cause is found.
+- CO2 is still the yearly mean of 74 EUR/t. Monthly values would be a small
+  extra step; the monthly figures we have so far are only rough.
+- **For B:** A2b and A3 move the curtailment a lot. More must-run in the
+  north means more curtailment in June (46.6 → 63.2), and January gets
+  better (31.6 → 26.9).
+
