@@ -97,7 +97,7 @@ s = prs.slides.add_slide(BLANK)
 text(s, 0.8, 2.2, 11.7, 1.2, ["Backcasting the German power system of 2025"], size=40, bold_first=True)
 text(s, 0.8, 4.0, 11.7, 1.0, ["Day-ahead price and TSO curtailment of wind and solar, calibrated in PyPSA-Eur"],
      size=22, color=GREY)
-text(s, 0.8, 5.2, 11.7, 1.0, ["Group: u11 (Person A, price) and u12 (Person B, curtailment)",
+text(s, 0.8, 5.2, 11.7, 1.0, ["Group: L and F (u11: price, u12: curtailment)",
                               "PyPSA x AI workshop 2, December 2026"], size=16, color=GREY)
 notes(s, "Two people, one score each. Everything shown is on the shared main branch; the full log "
          "is in workshop/TASKS.md and workshop/PERSON_B.md.")
