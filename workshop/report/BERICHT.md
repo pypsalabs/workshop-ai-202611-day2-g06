@@ -1,7 +1,12 @@
 # Backcast Deutschland 2025: was wir geändert haben und was es gebracht hat
 
 Gruppe: Person A (Preis, u11) und Person B (Abregelung, u12). Stand: `main` nach B7, alle
-Zahlen aus einem Lauf auf diesem Stand. Die Grafiken erzeugt
+Zahlen aus einem Lauf auf diesem Stand.
+
+> **Hinweis:** Die Grafiken wurden später auf den Stand nach B8 neu erzeugt (Norwegen und
+> Schweden als Märkte). Seitdem: `price_mae` Januar 21,1, Juni 16,7; Abregelung Januar 15,2,
+> Juni 14,2. Die Zahlen im Text gehören zum Stand nach B7. Der aktuelle Verlauf steht in
+> `workshop/TASKS.md`. Die Grafiken erzeugt
 `pixi run python workshop/report/make_figures.py`.
 
 ## Kurzfassung
