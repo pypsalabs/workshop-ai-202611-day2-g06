@@ -129,6 +129,64 @@ def _must_run(n: pypsa.Network) -> None:
         n.generators.loc[sel, "p_min_pu"] = gw * 1e3 / n.generators.p_nom[sel].sum()
 
 
+# Bids of German wind and solar by how they are paid under the EEG.
+#
+# Shares: FfE, "German electricity prices on EPEX Spot 2024" (as of Dec 2024):
+# 72.4 GW (74.5 %) of PV and 47.4 GW (65.5 %) of wind get a fixed feed-in
+# tariff or a market premium that the negative-price rule (§ 51 EEG) does not
+# cut, so they keep producing at negative prices. About 60 GW of the PV is on
+# the fixed tariff (Strommarkttreffen, 27.09.2024).
+# Bids:
+# - fixed tariff: the TSOs sell it on the day-ahead market, since 21.02.2025
+#   with price limits between -200 and -100 EUR/MWh (§ 5 EEV) for plants they
+#   can control, the rest at any price. We take the middle, -150.
+# - market premium not cut by § 51 (plants from before 2016, small plants):
+#   produce down to minus their premium, the support value minus the market
+#   value. Old wind: about 85-90 support against a market value of about 65
+#   (2024) -> -20. Old large PV (2010-2015): 100 and more against about 46
+#   -> -100. Rough, from tariff tables, not fitted to prices.
+# - plants under § 51 (no premium in negative hours) and plants out of the
+#   EEG: bid their running cost, about 0 (left unchanged).
+# Same shares for onshore and offshore wind; all tranches keep the weather
+# profile and carrier of the generator they are split from.
+PV_SHARE_FIT = 60.0 / 97.2
+PV_SHARE_PREMIUM = 0.745 - PV_SHARE_FIT
+WIND_SHARE_PREMIUM = 0.655
+BID_TRANCHES = {
+    "solar": [("fit", PV_SHARE_FIT, -150.0), ("premium", PV_SHARE_PREMIUM, -100.0)],
+    "onwind": [("premium", WIND_SHARE_PREMIUM, -20.0)],
+    "offwind-ac": [("premium", WIND_SHARE_PREMIUM, -20.0)],
+}
+GEN_INPUT_ATTRS = [
+    "bus", "control", "type", "p_nom", "p_nom_extendable", "p_nom_min",
+    "p_nom_max", "p_min_pu", "p_max_pu", "carrier", "marginal_cost", "efficiency",
+    "build_year", "lifetime", "capital_cost",
+]
+
+
+def _negative_bids(n: pypsa.Network) -> None:
+    """Split German wind and solar into tranches bidding by their EEG payment."""
+    for carrier, tranches in BID_TRANCHES.items():
+        # Recomputed per carrier: the loop adds generators.
+        country = n.generators.bus.map(n.buses.country)
+        gens = n.generators.index[(n.generators.carrier == carrier) & (country == "DE")]
+        static = n.generators.loc[gens]
+        p_max_ts = n.generators_t.p_max_pu.reindex(columns=gens)
+        rest = 1.0 - sum(share for _, share, _ in tranches)
+        for suffix, share, bid in tranches:
+            names = gens + f" {suffix}"
+            attrs = {a: static[a].values for a in GEN_INPUT_ATTRS}
+            for a in ("p_nom", "p_nom_min", "p_nom_max"):
+                attrs[a] = static[a].values * share
+            attrs["marginal_cost"] = static.marginal_cost.values + bid
+            ts = p_max_ts.dropna(axis=1, how="all")
+            n.add("Generator", names, **attrs)
+            n.generators_t.p_max_pu[ts.columns + f" {suffix}"] = ts.values
+        # The original generators keep the share that bids about 0.
+        for a in ("p_nom", "p_nom_min", "p_nom_max"):
+            n.generators.loc[gens, a] = static[a] * rest
+
+
 def _price_changes(n: pypsa.Network) -> None:
     """All changes of Person A (price_mae), one step at a time."""
     _fuel_prices(n)
@@ -274,3 +332,8 @@ def calibrate(n: pypsa.Network, variant: str, config: dict) -> None:
     # n.lines.s_max_pu = 1.0
     _price_changes(n)
     _curtailment_changes(n, variant)
+    # A4 (Person A): bids of wind and solar, market run only, where the price
+    # is set. In the grid run B2 already handles small rooftop PV. Last, so
+    # that B1 sees whole generators.
+    if variant == "market":
+        _negative_bids(n)

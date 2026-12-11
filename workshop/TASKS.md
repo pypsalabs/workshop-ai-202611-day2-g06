@@ -144,7 +144,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 1 | Fuel prices: monthly gas price, check the lignite merit order | basis | A | done | see log A1 |
 | 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | done | see log A2 |
 | 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | done | see log A3 |
-| 4 | 1.2 Negative bids for wind and solar (since B3 the June market curtails ~500 GWh at a price of 0, so this is now the main price lever) | medium | A | open | |
+| 4 | 1.2 Negative bids for wind and solar | medium | A | done | see log A4 |
 | later | 2.2 Linear start-up costs | hard | A | open | |
 | 1 | 1.3 Wind capacity factors (offshore first) | medium | B | done | see log B1 |
 | 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | done (solar) | see log B2 |
@@ -292,10 +292,40 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | A3a must-run lignite and gas | 27.51 | 17.39 | 31.87 | 52.38 |
 | A3b biomass flat | 27.51 | 16.67 | 26.93 | 63.16 |
 | B2 small rooftop PV not curtailable (grid run) | 27.51 | 16.67 | 27.51 | 57.72 |
-| B3 net position cap DE-LU (**current `main`**) | 27.51 | 14.78 | 27.37 | 20.86 |
+| B3 net position cap DE-LU | 27.51 | 14.78 | 27.37 | 20.86 |
+| A4 negative bids, market run only (**current `main`**) | 27.51 | 14.66 | 27.37 | 21.15 |
 
-Current `main`: price bias Jan +19.2, Jun −3.1. Price correlation Jan 0.92,
-Jun 0.91.
+Current `main`: price bias Jan +19.2, Jun −3.2. Price correlation Jan 0.92,
+Jun 0.91 (0.905).
+
+### A4 negative bids for wind and solar (done)
+- `_negative_bids()`, called last in `calibrate()` so that B1 sees whole
+  generators: every German solar, onshore and offshore generator is split into
+  tranches with the same profile and carrier (the curtailment metric counts by
+  carrier, so nothing changes there).
+  - Shares from FfE, "German electricity prices on EPEX Spot 2024" (Dec 2024):
+    74.5 % of PV and 65.5 % of wind get a fixed tariff or a market premium that
+    § 51 EEG does not cut. About 60 GW of the PV is on the fixed tariff
+    (Strommarkttreffen, Sept 2024).
+  - Bids: fixed-tariff PV −150 (the TSOs sell it with price limits of −200 to
+    −100 since 21.02.2025, § 5 EEV), PV with an unrestricted premium −100, wind
+    with an unrestricted premium −20 (support value minus market value, rough),
+    the rest (plants under § 51, plants out of the EEG) at about 0.
+  - Result: GW at each bid: solar 67.6 / 14.0 / 27.9, wind 49.4 / 0 / 26.0.
+- Only in the **market** run. In the grid run, B2 already keeps small rooftop
+  PV running. If both splits ran there, B's tranches would be split again.
+  (A first try in both runs, before B2/B3, moved curtailment a lot:
+  Jun 63 → 35, Jan 27 → 32.)
+- Result on top of B3: Jun price_mae 14.78 → 14.66, the first negative hour
+  (model −20, observed −24). Jan unchanged. Curtailment Jun 20.86 → 21.15.
+- Why so little: the June market curtails 490 GWh, but almost all of it at
+  a price of 0, from the plants that bid 0 (27 GW of solar, 26 GW of wind).
+  In 31 of the 32 observed negative hours the model is at 0, usually
+  0.01 to 30 EUR/MWh above the observed price. The surplus seldom uses up
+  the zero tranche. Making more plants bid negative than the sources show
+  would be fitting to the price.
+- Kept: it is sourced and acts as soon as a week has more surplus
+  (spring, holidays).
 
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model
@@ -308,8 +338,9 @@ Jun 0.91.
     about 80–100 even on the windy 6 and 7 Jan;
   - check the VOM of the cost data: lignite and coal 4.1, CCGT 5.7 EUR/MWh,
     against 1.3–1.7 at EWI.
-- **June:** midday is +10 too high and the evening −20 too low. Next task
-  is 4, negative bids for wind and solar.
+- **June:** midday is +10 too high and the evening −20 too low. The negative
+  bids (A4) are in place, but the surplus is too small to reach them; look at
+  more surplus (no batteries in the model, exports) or start-up costs (2.2).
 - The biomass cap (A2b) makes January worse (+1.4). It is well sourced; keep
   it unless a cause is found.
 - CO2 is still the yearly mean of 74 EUR/t. Monthly values would be a small
