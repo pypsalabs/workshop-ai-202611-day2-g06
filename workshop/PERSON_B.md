@@ -1,0 +1,311 @@
+# Person B: curtailment, what was done and why
+
+Owner: u12 (Person B, score `curtailment_daily_mae_gwh`). Partner: u11 (Person A, price).
+Task list and the shared score table: [TASKS.md](TASKS.md). Rules of the task: [BACKCAST.md](BACKCAST.md).
+
+This document records every step of Person B in order. Each step has the reason, the
+data, the method, the intermediate results, and the dead ends, so the group can follow
+the work and reuse it in the presentation.
+
+## Summary
+
+| Step | What | Curtailment MAE Jan | Curtailment MAE Jun | Price MAE Jan | Price MAE Jun |
+|---|---|---|---|---|---|
+| Baseline | PyPSA-Eur defaults | 20.44 | 72.53 | 22.24 | 18.73 |
+| B1 | Wind: offshore to the North Sea, availability mapped to measured output | 31.64 | 46.59 | 25.98 | 18.36 |
+| B2 | Small rooftop PV cannot be curtailed by TSOs (grid run) | 27.51 | 57.72 | 27.51 | 16.67 |
+| B3 | Net position of DE-LU capped at its 2025 range | 27.37 | 20.86 | 27.51 | 14.78 |
+| B4 | Diagnosis of the low January curtailment (model unchanged) | – | – | – | – |
+| B5 | Seasonal, heat-driven gas CHP must-run | **23.16** | **20.66** | **26.36** | **14.97** |
+
+Each row also contains Person A's changes made before it (fuel prices, plant availability,
+must-run, negative bids). The full chain is in the "Scores, step by step" table of
+[TASKS.md](TASKS.md). Curtailment MAE is in GWh per day and price MAE in EUR/MWh; lower is
+better.
+
+![Scores step by step](figures/status_scores.png)
+![Current model against baseline and observed](figures/status_timeseries.png)
+
+**Where we stand:** June curtailment improved from 72.5 to 20.7 GWh per day (−71 %). January
+is still too low: the model curtails 160 GWh, while 322 GWh were observed. The rest of this
+document explains how we got here.
+
+### Rules followed in every step
+
+- No data of the test week was used. All measured 2025 series leave out **all of September**.
+  Yearly totals are taken from **2024**, because the 2025 totals include the test week.
+- Nothing was fitted to the observed training series. Every number has a physical reason and
+  a source, or is marked as our assumption.
+- The scored quantities are unchanged (`scripts/backcast/compute_metrics.py`).
+
+---
+
+## B1 Wind availability
+
+**Why.** BACKCAST.md names wind as a known weak spot. We compared the model's 2025 wind with
+measured German output from Energy-Charts (`public_power`, hourly, Jan to Dec without
+September):
+
+| | Model capacity factor | Measured | Correlation (hourly) |
+|---|---|---|---|
+| Onshore | 0.183 | 0.181 | 0.95 |
+| Offshore | 0.476 | 0.310 | 0.76 |
+
+![Model against measured wind](figures/wind_cf_model_vs_measured.png)
+
+- **Onshore:** right on average but too peaky. When the model says 85 %, the real fleet
+  delivered about 58 %.
+- **Offshore:** too high almost everywhere. Many hours sit at the model's ceiling (the flat
+  wake factor of 0.885).
+- **Offshore placement:** the model had 4.9 of its 9.5 GW at Baltic nodes. In reality the
+  North Sea has 7.4 GW and the Baltic 1.8 GW (Deutsche WindGuard, end of 2024).
+
+**What we changed** (`reallocate_offshore()` and `map_wind_availability()` in
+[calibration.py](calibration.py), fitted by [fit_wind.py](fit_wind.py)):
+
+1. **Offshore placement.** The Baltic gets 1.8 GW; no new farm went online there in 2025.
+   The rest goes to the North Sea nodes. Within each sea, the model's split between nodes
+   stays as it was.
+2. **Quantile mapping.** The hourly German fleet capacity factor is mapped, quantile by
+   quantile, onto the measured distribution. Every generator of a carrier is scaled by the
+   same factor in a given hour, so the spatial pattern of the weather is kept.
+3. **Curtailment added back.** Measured output is after curtailment. Without this step, the
+   grid run would lose exactly the curtailment it is supposed to produce. We raise the
+   measured series by the 2024 shares curtailed for congestion (BNetzA/SMARD: offshore
+   4.56 TWh of 30.3 TWh = 15 %, onshore 3.38 of 114 TWh = 3 %).
+
+| Fit result | Mean CF before | Mean CF after | Target | Hourly MAE before | Hourly MAE after |
+|---|---|---|---|---|---|
+| Onshore | 0.183 | 0.187 | 0.187 | 0.037 | 0.025 |
+| Offshore | 0.475 | 0.368 | 0.366 | 0.149 | 0.121 |
+
+Moving offshore capacity to the North Sea alone raised its correlation from 0.76 to 0.81.
+
+![Mapping curves](figures/wind_cf_mapping.png)
+
+**Result.**
+
+- **June:** curtailment MAE 73.3 → 46.6.
+- **January:** worse, 19.4 → 31.6. The available wind per day now matches reality (checked
+  day by day). Before, the model got close to the January curtailment only because offshore
+  wind was far too high.
+- **Price:** correlation in January rose from 0.83 to 0.91, but the price level went up,
+  because there is less wind.
+
+We kept the change, because the input is now right. The January gap became visible and is
+handled in B4 and B5.
+
+**Files:**
+- `data/backcast/measured_wind_de_2025_without_september.csv`
+- `data/backcast/wind_cf_mapping.csv`
+- After a new fit, rerun with `--forcerun solve_week`, because Snakemake does not track the
+  CSV.
+
+---
+
+## B2 Small rooftop PV is out of reach of the TSOs
+
+**Why.** In the June week, more than half of the model's curtailment was solar, in tall
+weekend peaks.
+
+![Curtailment by technology after B1](figures/curtailment_by_tech_after_B1.png)
+
+In reality solar is a small part of grid-ordered curtailment (2024: 1.4 TWh solar against
+7.9 TWh wind). About half of the German PV capacity is in rooftop systems below 100 kW
+(Fraunhofer ISE, MaStR evaluation Feb 2024: below 10 kW 17 %, 10–20 kW about 11 %,
+20–30 kW 8 %, 30–100 kW about 12 %). These systems are outside Redispatch 2.0, so the TSOs
+cannot curtail them.
+
+**What we changed** (`split_small_solar()`, **grid run only**):
+
+- Each German solar generator is split into a controllable 50 % and a 50 % part for small
+  rooftop systems.
+- The small part gets a dispatch reward of −500 EUR/MWh, so it is curtailed only as a last
+  resort.
+- Both parts keep carrier `solar`. The score counts curtailment by carrier name, so a new
+  carrier would silently drop out of the score.
+
+**Bug found and fixed.**
+
+- **What happened:** the first version lost half of the solar capacity. A pandas index
+  mismatch gave the new generators a capacity of 0, and `drop_unused()` then removed them.
+- **Warning sign:** the scores looked far too good (June MAE 18.8).
+- **How it was found:** a test run with the split switched off showed German solar output
+  falling from 126 to 65 GWh on 11 January.
+- **Fix:** the function now asserts that the total solar capacity is unchanged.
+
+**Result (correct version).** June curtailment MAE 63.2 → 57.7. January is about the same.
+
+![Curtailment by technology after B2](figures/curtailment_by_tech_after_B2.png)
+
+**Not changed:** the line limit `s_max_pu`. A seasonal line rating would push both weeks the
+wrong way (see B4).
+
+---
+
+## B3 Cap on the net position of DE-LU
+
+**Why.** We compared Germany's net export in the model with the measured cross-border trade
+(Energy-Charts; allowed for the training weeks):
+
+| | Market run, mean | Market run, max | Observed, mean | Observed, max |
+|---|---|---|---|---|
+| Jan week | 6.8 GW | 18.2 GW | 2.3 GW | 10.7 GW |
+| Jun week | 2.7 GW | **35.4 GW** | 0.7 GW | 15.1 GW |
+
+At midday in June the model exported up to 35 GW. That did two things:
+
+1. The price never went negative: the surplus left the country.
+2. The grid run could not carry those exports through the German grid, so the difference
+   showed up as grid-caused curtailment.
+
+**What we changed** (`limit_net_position()` in
+[data/custom_extra_functionality.py](../data/custom_extra_functionality.py), both runs):
+
+- The hourly net export of DE-LU over all AC and DC borders is bounded to **−16.2 …
+  +18.0 GW**.
+- These are the minimum and maximum of the measured net position in 2025 without September.
+  We used the yearly extremes, not a percentile and not the training weeks.
+- This is a stand-in for the daily flow-based limits (JAO max net positions).
+
+**Result.**
+
+| | Price MAE Jun | Curtailment MAE Jun | January |
+|---|---|---|---|
+| Before | 16.67 | 57.72 | – |
+| After | **14.78** | **20.86** | unchanged; the cap hardly binds |
+
+![Net export after the cap](figures/net_export_after_B3.png)
+![Curtailment by technology after B3](figures/curtailment_by_tech_after_B3.png)
+
+**Possible improvement:** use the daily max net positions from the JAO Publication Tool.
+They are published before the auction, so they are allowed for the test week too.
+
+---
+
+## B4 Why January curtails too little (diagnosis only, model unchanged)
+
+**Map of the grid run** on the windy days 6 to 8 January against 23 to 24 June:
+
+![Congestion map](figures/congestion_map_jan_jun.png)
+
+In January the model curtails almost only right at the coast. The north-south corridor
+through central Germany is only 30–60 % loaded. In reality the January curtailment comes
+mostly from this bottleneck: wind in the north, high demand in the south.
+
+**Sensitivity test** (not adopted): German lines in the grid run at 50 % of their rating
+instead of 70 %.
+
+| | Jan model | Jan observed | Jan MAE | Jun model | Jun observed | Jun MAE |
+|---|---|---|---|---|---|---|
+| Lines at 70 % (current) | 128 GWh | 322 | 27.4 | 245 | 230 | 20.9 |
+| Lines at 50 % (test) | 322 GWh | 322 | 13.1 | 532 | 230 | 43.1 |
+
+![Line limit sensitivity](figures/sensitivity_line_limit.png)
+
+**Conclusion.** A uniform line limit fits one week and ruins the other, so the missing factor
+must be seasonal. A seasonal line factor would just be tuning to the two weeks, and the
+physics points the other way: cold air lets lines carry more in winter. The best physical
+candidate is heat-driven CHP in winter, which becomes B5.
+
+**Idea rejected on the way:** we considered letting the grid run ramp lignite below Person
+A's must-run floor, because TSOs redispatch conventional plants before renewables. A's
+reasons for the floor are negative balancing reserve and heat supply. Both are physical and
+stay binding in redispatch, so we dropped the idea.
+
+---
+
+## B5 Seasonal, heat-driven gas CHP must-run
+
+**Why.** Gas CHP plants must run when the cities need district heat, regardless of the power
+price. In winter that is much more than in summer. Person A's must-run had a flat 1.5 GW for
+gas all year, spread evenly over all gas plants.
+
+**Method** ([fit_chp.py](fit_chp.py)):
+
+1. **Temperature.** Daily German mean temperature 2025, weighted by population, from the
+   ERA5 weather the model already uses. January averaged 2.2 °C, June 18.8 °C. The weather of
+   the test week is already in the model, so this is allowed.
+2. **Heat demand index.** Heating degree days below 15 °C, plus a constant for hot water
+   (20 % of the yearly district heat).
+3. **Gas CHP output.** 54 TWh per year (2023, BMWK KWKG evaluation / AGEB), about 6.2 GW on
+   average. **Assumption:** half is industry and runs flat; half is district heating and
+   follows the heat demand index.
+4. **Must-run.** 65 % of that output. In the periods the Bundesnetzagentur analysed, plants
+   with rigid output fed in 63–66 % of CHP power (Bericht über die Mindesterzeugung 2019).
+5. **Location.** Gas plants flagged CHP in the plant database, capacity per model bus. Only
+   their distribution is used, because the database marks far too much capacity as CHP.
+   Within a bus, the must-run goes to the CCGT generators first.
+
+| | January week | June week | Year min | Year max | Before (A3) |
+|---|---|---|---|---|---|
+| Gas CHP must-run | 6.0 GW | 2.4 GW | 2.4 GW | 7.6 GW | 1.5 GW flat |
+
+![CHP must-run](figures/chp_must_run.png)
+
+**Code changes.**
+
+- `chp_must_run()` in [calibration.py](calibration.py), applied in both runs, because heat
+  demand is physical.
+- Person A's `MUST_RUN_DE_GW` now holds only lignite (4 GW); the gas part was replaced.
+- Capacity limits cut off only 1 % of the must-run (4,305 of 4,349 MW on 6 January).
+
+**Result.**
+
+| | Price MAE Jan | Price MAE Jun | Curtailment MAE Jan | Curtailment MAE Jun |
+|---|---|---|---|---|
+| Before (after A4) | 27.51 | 14.66 | 27.37 | 21.15 |
+| After B5 | **26.36** | 14.97 | **23.16** | **20.66** |
+
+- **January curtailment:** 130 → 160 GWh (observed 322).
+- **January price bias:** +19.2 → +16.9 EUR/MWh.
+- **June:** about the same.
+
+**Files:**
+- `data/backcast/chp_must_run_de_2025.csv`
+- `data/backcast/chp_gas_bus_share.csv`
+
+---
+
+## Open points
+
+1. **January curtailment is still half of the observed value.** The 7th of January is the
+   worst day: 29 GWh in the model against 103 observed. The north-south corridor is still
+   not congested enough.
+   - Clustering to 100 nodes merges parallel lines; that is a candidate cause.
+   - The grid run also redispatches every plant in every country freely, which real
+     redispatch cannot do (task 3.1, rated "don't try").
+2. **January exports.** The model exports 6.8 GW on average against 2.3 GW observed, without
+   the cap binding. The neighbours look too expensive in the model, or German plants too
+   cheap. This is shared with Person A.
+3. **JAO daily limits** instead of the yearly net position cap (B3).
+4. **The June solar weekend** (28 and 29 June) still curtails a bit too much.
+
+## Reproducing
+
+```bash
+pixi run python workshop/fit_wind.py      # B1: needs data/backcast/measured_wind_de_2025_without_september.csv
+pixi run python workshop/fit_chp.py       # B5: needs the 2025 cutout under /data/europe/...
+pixi run snakemake backcast_all -c4 --configfile config/config.backcast.yaml
+pixi run python workshop/plot_status.py   # status figures
+```
+
+The analysis scripts behind the diagnostic figures are in [person_b/](person_b/):
+
+- wind comparison;
+- curtailment by technology;
+- net export (takes the folder with the Energy-Charts JSON downloads as its argument);
+- congestion map;
+- line limit sensitivity.
+
+They read the solved networks in `results/de-backcast-2025/backcast/weeks/`.
+
+## Sources
+
+- Energy-Charts API (Fraunhofer ISE), `public_power` for DE, 2024 and 2025 without September, CC BY 4.0: https://api.energy-charts.info/
+- Bundesnetzagentur / SMARD, Netzengpassmanagement 2024: https://www.smard.de/page/home/topic-article/444/216636/volumen-und-kosten-gesunken
+- Deutsche WindGuard, Status des Offshore-Windenergieausbaus, Jahr 2024: https://www.windguard.de/jahr-2024.html
+- Fraunhofer ISE, Photovoltaik- und Batteriespeicherzubau in Deutschland in Zahlen (Feb 2024): https://www.ise.fraunhofer.de/content/dam/ise/de/documents/publications/studies/2024-02-photovoltaik-und-batteriespeicherzubau-in-deutschland.pdf
+- BMWK, Evaluierung KWKG (gas CHP 54 TWh in 2023): https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Downloads/J-L/kwkg-evaluierung.pdf
+- AG Energiebilanzen, Auswertungstabellen (CHP 103 TWh in 2023): https://ag-energiebilanzen.de/wp-content/uploads/2023/11/awt_2023_d.pdf
+- Bundesnetzagentur, Bericht über die Mindesterzeugung 2019 and 2021: https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/Versorgungssicherheit/Erzeugungskapazitaeten/Mindesterzeugung/start.html

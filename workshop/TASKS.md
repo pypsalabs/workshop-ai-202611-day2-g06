@@ -150,7 +150,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | done (solar) | see log B2 |
 | 3 | Cross-border trade limits (net import and export of DE-LU) | hard | B | done (simple cap) | see log B3 |
 | 4 | January curtailment too low (128 vs 322 GWh): find where the model misses congestion | not rated | B | diagnosed | see log B4 |
-| 5 | Seasonal heat-driven CHP must-run (winter > summer), overlaps A3 | not rated | A or B, to agree | open | |
+| 5 | Seasonal heat-driven CHP must-run (winter > summer), replaces the gas part of A3 | not rated | B | done | see workshop/PERSON_B.md |
 | later | Daily flow-based max net positions (JAO) instead of the yearly cap | hard | B | open | |
 | later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
 | skip | 3.1 Grid run keeps market trade | don't try | | | |
@@ -329,10 +329,11 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B2 small rooftop PV not curtailable (grid run) | 27.51 | 16.67 | 27.51 | 57.72 |
 | B3 net position cap DE-LU | 27.51 | 14.78 | 27.37 | 20.86 |
 | A4 negative bids, market run only | 27.51 | 14.66 | 27.37 | 21.15 |
-| B1b offshore at landing points (**current `main`**) | 27.51 | 14.66 | 26.45 | 23.60 |
+| B1b offshore at landing points (by A) | 27.51 | 14.66 | 26.45 | 23.60 |
+| B5 seasonal gas CHP must-run (**current `main`**) | TBD | TBD | TBD | TBD |
 
-Current `main`: price bias Jan +19.2, Jun −3.2. Price correlation Jan 0.92,
-Jun 0.91 (0.905).
+Current `main`: price bias Jan +16.9, Jun −4.1. Price correlation Jan 0.89,
+Jun 0.90.
 
 ### A4 negative bids for wind and solar (done)
 - `_negative_bids()`, called last in `calibrate()` so that B1 sees whole

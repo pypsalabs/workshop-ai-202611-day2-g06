@@ -118,7 +118,9 @@ def _biomass_must_run(n: pypsa.Network) -> None:
 # for negative balancing reserve and heat supply. About 8 GW of it was
 # nuclear, which no longer runs, leaving about 5.5 GW. Split between lignite
 # (slow, mine-coupled, main reserve provider) and gas CHP: our assumption.
-MUST_RUN_DE_GW = {"lignite": 4.0, "CCGT": 1.5}
+# Gas CHP (1.5 GW flat before) is replaced by the seasonal, heat-driven
+# must-run of task B5, see chp_must_run() and workshop/PERSON_B.md.
+MUST_RUN_DE_GW = {"lignite": 4.0}
 
 
 def _must_run(n: pypsa.Network) -> None:
@@ -348,12 +350,51 @@ def connect_offshore_at_landing_points(n: pypsa.Network) -> None:
         )
 
 
+CHP_MUST_RUN = HERE.parent / "data/backcast/chp_must_run_de_2025.csv"
+CHP_BUS_SHARE = HERE.parent / "data/backcast/chp_gas_bus_share.csv"
+
+
+def chp_must_run(n: pypsa.Network) -> None:
+    """
+    Heat-driven must-run of German gas CHP (task B5, fitted by
+    workshop/fit_chp.py): about 6 GW on cold winter days, 2.4 GW in summer.
+
+    The national hourly must-run is spread over model buses by the gas CHP
+    capacity of the plant database, and within a bus over its gas generators
+    (CCGT first) by capacity. It applies in both runs: heat demand is physical.
+    """
+    must_run = pd.read_csv(CHP_MUST_RUN, index_col=0, parse_dates=True)["must_run_mw"]
+    must_run = must_run.reindex(n.snapshots)
+    share = pd.read_csv(CHP_BUS_SHARE, index_col=0)["share"]
+    g = n.generators
+    gas = g.index[g.carrier.isin(["CCGT", "OCGT"]) & (g.bus.map(n.buses.country) == "DE")]
+    weight = pd.Series(0.0, index=gas)
+    for bus, sh in share.items():
+        cand = gas[(g.bus[gas] == bus) & (g.carrier[gas] == "CCGT")]
+        if cand.empty:
+            cand = gas[g.bus[gas] == bus]
+        if cand.empty:
+            continue
+        weight[cand] += sh * g.p_nom[cand] / g.p_nom[cand].sum()
+    weight = weight[weight > 0] / weight.sum()
+    gens = weight.index
+    p_min = pd.DataFrame(np.outer(must_run.values, weight.values), index=n.snapshots,
+                         columns=gens) / g.p_nom[gens]
+    p_max = pd.DataFrame({c: n.generators_t.p_max_pu[c] if c in n.generators_t.p_max_pu
+                          else g.at[c, "p_max_pu"] for c in gens}, index=n.snapshots)
+    p_min = p_min.clip(upper=p_max)
+    n.generators_t.p_min_pu = n.generators_t.p_min_pu.drop(
+        columns=gens, errors="ignore").join(p_min)
+
+
 def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     """All changes of Person B (curtailment_daily_mae_gwh)."""
     # B1: wind. Fitted by workshop/fit_wind.py, see workshop/TASKS.md.
     reallocate_offshore(n)
     connect_offshore_at_landing_points(n)
     map_wind_availability(n, pd.read_csv(WIND_MAPPING))
+    # B5: heat-driven gas CHP must-run, higher in winter (both runs).
+    chp_must_run(n)
     # B2: small rooftop PV is out of reach of TSO redispatch.
     if variant == "grid":
         split_small_solar(n)
