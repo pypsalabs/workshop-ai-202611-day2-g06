@@ -204,11 +204,50 @@ def map_wind_availability(n: pypsa.Network, mapping: pd.DataFrame) -> None:
         )
 
 
-def _curtailment_changes(n: pypsa.Network) -> None:
+# Share of German PV capacity in rooftop systems below 100 kW (Fraunhofer ISE,
+# MaStR evaluation, Feb 2024: <10 kW 17 %, 10-20 kW ~11 %, 20-30 kW 8 %,
+# 30-100 kW ~12 %). These are not in Redispatch 2.0 and cannot be curtailed by
+# the transmission system operators.
+SOLAR_SMALL_SHARE = 0.5
+# Dispatch reward that keeps them in operation in the grid run; they are only
+# curtailed when nothing else can resolve a congestion.
+SOLAR_SMALL_REWARD = -500.0
+
+
+def split_small_solar(n: pypsa.Network) -> None:
+    """
+    Split every German solar generator into a controllable part and a part of
+    small rooftop systems that TSO redispatch cannot reach (grid run only).
+
+    Both keep carrier "solar", so the scored curtailment still counts them.
+    """
+    g = n.generators
+    gi = g.index[(g.carrier == "solar") & (g.bus.map(n.buses.country) == "DE")]
+    total_before = g.p_nom[gi].sum()
+    small = g.loc[gi].copy()
+    small.index = gi + " small"
+    for attr in ("p_nom", "p_nom_min", "p_nom_max"):
+        small[attr] = g.loc[gi, attr].values * SOLAR_SMALL_SHARE
+        n.generators.loc[gi, attr] = g.loc[gi, attr] * (1 - SOLAR_SMALL_SHARE)
+    small["marginal_cost"] = SOLAR_SMALL_REWARD
+    p_max_pu = n.generators_t.p_max_pu[gi].copy()
+    p_max_pu.columns = small.index
+    attrs = ["bus", "carrier", "p_nom", "p_nom_min", "p_nom_max", "marginal_cost",
+             "efficiency", "build_year", "lifetime"]
+    n.add("Generator", small.index, p_max_pu=p_max_pu,
+          **{a: small[a] for a in attrs if a in small})
+    total_after = n.generators.p_nom[gi].sum() + n.generators.p_nom[small.index].sum()
+    assert np.isclose(total_before, total_after), "solar capacity changed in split"
+
+
+def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     """All changes of Person B (curtailment_daily_mae_gwh)."""
     # B1: wind. Fitted by workshop/fit_wind.py, see workshop/TASKS.md.
     reallocate_offshore(n)
     map_wind_availability(n, pd.read_csv(WIND_MAPPING))
+    # B2: small rooftop PV is out of reach of TSO redispatch.
+    if variant == "grid":
+        split_small_solar(n)
 
 
 def calibrate(n: pypsa.Network, variant: str, config: dict) -> None:
@@ -234,4 +273,4 @@ def calibrate(n: pypsa.Network, variant: str, config: dict) -> None:
     # Let lines be loaded to 100 % instead of 70 %:
     # n.lines.s_max_pu = 1.0
     _price_changes(n)
-    _curtailment_changes(n)
+    _curtailment_changes(n, variant)
