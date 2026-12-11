@@ -421,6 +421,21 @@ Jun 0.93.
   first evaluations at small budgets, scipy Nelder-Mead is slowest. Use any of them only
   with cross-validation.
 
+### A7 diagnosis: influence of the neighbours' prices (training weeks only)
+- `workshop/neighbour_prices/`, see its README. Observed day-ahead prices of 12 neighbouring
+  zones (Energy-Charts), **training weeks only**, never used for the test week, nothing in
+  `calibration.py`. Each neighbour is set to its observed price in the market run; trade
+  limits unchanged.
+- All neighbours at their real price: price_mae Jan 21.1 → **12.0**, Jun 16.7 → **6.8**.
+  About half of the price error comes in through the neighbours.
+- Biggest single effects: June France −6.8 (FR is 32 EUR/MWh too cheap in the model; heat wave
+  at the end of June), Switzerland −6.3, Austria −5.1. January France −4.6, Netherlands −3.8.
+  Fixing one zone alone can hurt (Jan CH +4.0, Jun Nordics +6.0), because errors cancel.
+- With real neighbours, 6 and 7 January stay too expensive. That part is German (wind,
+  lignite flexibility).
+- **Allowed next step:** model the causes with pre-auction data, first the French nuclear
+  availability from announced outages (REMIT/ENTSO-E).
+
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model
   minus observed): night +40, morning and day +14, evening +6, late +23. At
