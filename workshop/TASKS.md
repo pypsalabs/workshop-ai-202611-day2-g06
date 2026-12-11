@@ -145,7 +145,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | done | see log A2 |
 | 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | done | see log A3 |
 | 4 | 1.2 Negative bids for wind and solar | medium | A | done | see log A4 |
-| later | 2.2 Linear start-up costs | hard | A | open | |
+| 5 | 2.2 Linear start-up costs | hard | A | done (market run) | see log A5 |
 | 1 | 1.3 Wind capacity factors (offshore first) | medium | B | done | see log B1 |
 | 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | done (solar) | see log B2 |
 | 3 | Cross-border trade limits (net import and export of DE-LU) | hard | B | done (simple cap) | see log B3 |
@@ -330,7 +330,8 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B3 net position cap DE-LU | 27.51 | 14.78 | 27.37 | 20.86 |
 | A4 negative bids, market run only | 27.51 | 14.66 | 27.37 | 21.15 |
 | B1b offshore at landing points (by A) | 27.51 | 14.66 | 26.45 | 23.60 |
-| B5 seasonal gas CHP must-run (**current `main`**) | 26.36 | 14.97 | 21.47 | 23.15 |
+| B5 seasonal gas CHP must-run | 26.36 | 14.97 | 21.47 | 23.15 |
+| A5 linear unit commitment, market run only (**current `main`**) | 24.08 | 14.67 | 21.47 | 23.47 |
 
 Current `main`: price bias Jan +16.9, Jun −4.1. Price correlation Jan 0.89,
 Jun 0.90.
@@ -363,6 +364,34 @@ Jun 0.90.
   would be fitting to the price.
 - Kept: it is sourced and acts as soon as a week has more surplus
   (spring, holidays).
+
+### A5 linear start-up costs, 2.2 (done, market run only)
+- `_unit_commitment()`: OCGT, CCGT, hard coal and lignite in all countries
+  become committable with PyPSA-Eur's own parameters
+  (`data/unit_commitment.csv`: minimum load 0.2/0.45/0.38/0.5, minimum up
+  time 0/4/8/8 h, start-up cost 24/60/49/49 EUR/MW). Linearised: each
+  clustered generator is a fleet, its status is the share online.
+  `scripts/backcast/solve_week.py` now passes
+  `linearized_unit_commitment=True` (no effect without committable plants).
+- Must-run stays in force: with UC, `p_min_pu` is the minimum load of a
+  *running* unit. So the A3 lignite floor (4 GW, `_must_run_blocks()`) and
+  B5's heat-driven CHP series (`_split_must_run_series()`) are split off as
+  non-committable blocks, and only the rest is committable. Checked: in the
+  January market run, CHP blocks are 4.3 to 6+ GW and lignite is 4.0 GW.
+  `_unit_commitment()` therefore runs after `_curtailment_changes()`.
+- **Market run only:** the grid run takes 195 s instead of 25 s with UC (a
+  round 9 instead of 3 to 4 minutes), and the price comes from the market run.
+  A test with UC in both runs (before B5) gave the same price.
+- Result on top of B5: price_mae Jan 26.36 → 24.08, Jun 14.97 → 14.67.
+  Before B5 it was Jan 27.51 → 25.52, Jun 14.66 → 13.98. With UC the June
+  evening is about 10 higher (observed still 30 higher) and the midday
+  lower; in January the nights are about 5 lower and morning and evening
+  peaks appear. Correlation Jan 0.92 → 0.84, Jun 0.93. Curtailment Jun
+  23.15 → 23.47, Jan unchanged.
+- **Where the January bias comes from** (before B5): daily means
+  model/observed: 6 Jan 95/25, 7 Jan 104/58, 8 to 12 Jan only 0 to +10. The
+  bias is almost all the windy 6 and 7 January: surplus that does not get
+  out (exports, neighbours), not start-up costs.
 
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model

@@ -165,6 +165,9 @@ if __name__ == "__main__":
         solver_name=solver_name,
         extra_functionality=extra_functionality,
         transmission_losses=solving["options"]["transmission_losses"],
+        # Committable generators set in calibrate() are relaxed to a linear
+        # problem (status between 0 and 1); without any, this does nothing.
+        linearized_unit_commitment=True,
         solver_options=solver_options,
         log_fn=snakemake.log.solver,
     )

@@ -189,12 +189,94 @@ def _negative_bids(n: pypsa.Network) -> None:
             n.generators.loc[gens, a] = static[a] * rest
 
 
+# Linearised unit commitment of thermal plants (task 2.2), all countries.
+# Parameters: PyPSA-Eur's data/unit_commitment.csv (minimum stable load,
+# minimum up and down time in hours, start-up cost in EUR per MW of capacity).
+# Each clustered generator is a fleet; its status is the share of it online.
+UC_CARRIERS = ["OCGT", "CCGT", "coal", "lignite"]
+UC_ATTRS = ["p_min_pu", "min_up_time", "min_down_time", "start_up_cost"]
+
+
+def _must_run_blocks(n: pypsa.Network) -> None:
+    """
+    Turn the A3 must-run of German lignite and gas CHP into fixed blocks.
+
+    With unit commitment, ``p_min_pu`` is the minimum load of a running unit,
+    so the must-run gets its own non-committable generators that always run
+    at their availability. Same total (MUST_RUN_DE_GW), split by capacity.
+    """
+    for carrier, gw in MUST_RUN_DE_GW.items():
+        # Recomputed per carrier: the loop adds generators.
+        country = n.generators.bus.map(n.buses.country)
+        sel = n.generators.index[(n.generators.carrier == carrier) & (country == "DE")]
+        static = n.generators.loc[sel]
+        avail = static.p_max_pu
+        block_nom = gw * 1e3 * static.p_nom / static.p_nom.sum() / avail
+        names = sel + " must-run"
+        attrs = {a: static[a].values for a in GEN_INPUT_ATTRS}
+        attrs.update(p_nom=block_nom.values, p_nom_min=block_nom.values,
+                     p_nom_max=block_nom.values, p_min_pu=avail.values)
+        n.add("Generator", names, **attrs)
+        rest = static.p_nom - block_nom
+        for a in ("p_nom", "p_nom_min", "p_nom_max"):
+            n.generators.loc[sel, a] = rest
+        n.generators.loc[sel, "p_min_pu"] = 0.0
+        # Gas has a monthly marginal cost series; the block gets the same.
+        mc = n.generators_t.marginal_cost
+        cols = mc.columns.intersection(sel)
+        if len(cols):
+            n.generators_t.marginal_cost[cols + " must-run"] = mc[cols].values
+
+
+def _split_must_run_series(n: pypsa.Network, sel: pd.Index) -> None:
+    """
+    Split off a time-varying must-run (``generators_t.p_min_pu``, e.g. B5's
+    heat-driven CHP) as a non-committable block, so that unit commitment
+    cannot switch it off. The block keeps the hourly minimum output in MW.
+    """
+    p_min_t = n.generators_t.p_min_pu
+    for gen in p_min_t.columns.intersection(sel):
+        static = n.generators.loc[gen]
+        avail = static.p_max_pu
+        must_mw = p_min_t[gen] * static.p_nom
+        block = min(must_mw.max() / avail, static.p_nom)
+        if block <= 0:
+            continue
+        name = gen + " must-run"
+        attrs = {a: static[a] for a in GEN_INPUT_ATTRS}
+        attrs.update(p_nom=block, p_nom_min=block, p_nom_max=block, p_min_pu=0.0)
+        n.add("Generator", name, **attrs)
+        n.generators_t.p_min_pu[name] = (must_mw / block).clip(upper=avail)
+        mc = n.generators_t.marginal_cost
+        if gen in mc:
+            n.generators_t.marginal_cost[name] = mc[gen]
+        n.generators_t.p_min_pu = n.generators_t.p_min_pu.drop(columns=gen)
+        for a in ("p_nom", "p_nom_min", "p_nom_max"):
+            n.generators.at[gen, a] = static.p_nom - block
+
+
+def _unit_commitment(n: pypsa.Network) -> None:
+    """Make thermal plants committable with linearised start-up costs."""
+    uc = pd.read_csv(HERE.parent / "data/unit_commitment.csv", index_col=0)
+    g = n.generators
+    sel = g.index[g.carrier.isin(UC_CARRIERS) & ~g.index.str.endswith(" must-run")]
+    _split_must_run_series(n, sel)
+    g = n.generators
+    n.generators.loc[sel, "committable"] = True
+    for attr in UC_ATTRS:
+        values = g.carrier[sel].map(uc.loc[attr]).astype(float)
+        if attr == "start_up_cost":
+            values *= g.p_nom[sel]  # EUR/MW -> EUR per start of the fleet
+        n.generators.loc[sel, attr] = values
+
+
 def _price_changes(n: pypsa.Network) -> None:
     """All changes of Person A (price_mae), one step at a time."""
     _fuel_prices(n)
     _thermal_availability(n)
     _biomass_availability(n)
-    _must_run(n)
+    # A3 must-run, as fixed blocks since 2.2 (unit commitment); was _must_run(n).
+    _must_run_blocks(n)
     _biomass_must_run(n)
 
 
@@ -424,6 +506,12 @@ def calibrate(n: pypsa.Network, variant: str, config: dict) -> None:
     # n.lines.s_max_pu = 1.0
     _price_changes(n)
     _curtailment_changes(n, variant)
+    # A5 (2.2, Person A): linearised unit commitment, market run only. In the
+    # grid run it takes 195 s instead of 25 s per solve. After B's changes, so
+    # that B5's CHP must-run is split off as a block and stays in force.
+    # Needs linearized_unit_commitment=True in scripts/backcast/solve_week.py.
+    if variant == "market":
+        _unit_commitment(n)
     # A4 (Person A): bids of wind and solar, market run only, where the price
     # is set. In the grid run B2 already handles small rooftop PV. Last, so
     # that B1 sees whole generators.
