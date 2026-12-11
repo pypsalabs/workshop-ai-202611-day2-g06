@@ -149,7 +149,8 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 1 | 1.3 Wind capacity factors (offshore first) | medium | B | done | see log B1 |
 | 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | done (solar) | see log B2 |
 | 3 | Cross-border trade limits (net import and export of DE-LU) | hard | B | done (simple cap) | see log B3 |
-| 4 | January curtailment too low (128 vs 322 GWh): find where the model misses congestion | not rated | B | in progress | |
+| 4 | January curtailment too low (128 vs 322 GWh): find where the model misses congestion | not rated | B | diagnosed | see log B4 |
+| 5 | Seasonal heat-driven CHP must-run (winter > summer), overlaps A3 | not rated | A or B, to agree | open | |
 | later | Daily flow-based max net positions (JAO) instead of the yearly cap | hard | B | open | |
 | later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
 | skip | 3.1 Grid run keeps market trade | don't try | | | |
@@ -238,6 +239,23 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 - Improvement for later: replace the yearly cap with the daily max net
   positions of flow-based market coupling (JAO Publication Tool). They are
   published before the auction, so they are allowed for the test week too.
+
+### B4 January curtailment (diagnosis, nothing committed to the model)
+- Map (`workshop/figures/congestion_map_jan_jun.png`): on the windy days 6 to
+  8 Jan the model curtails almost only at the coast. The north-south corridor
+  is only 30-60 % loaded, so the model moves northern wind south too easily.
+  In reality January curtailment comes mostly from this bottleneck.
+- Sensitivity (`workshop/figures/sensitivity_line_limit.png`): with German
+  lines at 50 % instead of 70 % of their rating in the grid run, January hits
+  322 GWh exactly (MAE 27.4 → 13.1), but June doubles (245 → 532 GWh,
+  MAE 20.9 → 43.1). **Not adopted.** A uniform limit fails one of the two
+  weeks. A seasonal line factor would be tuning to the two weeks, and the
+  physics points the other way: cold air lets lines carry more in winter.
+- So the missing factor must be seasonal. Best candidate: **heat-driven CHP
+  in winter** in the north (Hamburg, Berlin, Kiel, Bremen). Today the gas
+  CHP must-run is 1.5 GW flat all year. A winter must-run would block grid
+  capacity in the north and lower the January price (+19 too high). This
+  overlaps A3, so A and B have to agree on it first.
 
 ### Open points for B
 - **January curtailment is too low** (128 against 322 GWh). On 7 Jan the
