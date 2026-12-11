@@ -19,7 +19,8 @@ the work and reuse it in the presentation.
 | B1b | Offshore wind fed in at its real grid connection points (done by A) | 26.45 | 23.60 | 27.51 | 14.66 |
 | B5 | Seasonal, heat-driven gas CHP must-run | 21.47 | 23.15 | 26.36 | 14.97 |
 | B6 | Experiment: grid run keeps the market trade (not adopted) | – | – | – | – |
-| B7 | Hourly Core flow-based limits from JAO | **19.27** | **21.96** | **24.58** | 15.58 |
+| A5 | Linear unit commitment in the market run (done by A) | 21.47 | 23.47 | 24.08 | 14.67 |
+| B7 | Hourly Core flow-based limits from JAO | **19.27** | **22.04** | **23.23** | 16.24 |
 
 Each row also contains Person A's changes made before it (fuel prices, plant availability,
 must-run, negative bids). The full chain is in the "Scores, step by step" table of
@@ -387,11 +388,15 @@ January the model exported 6.8 GW on average, against 2.3 GW observed.
 |---|---|---|---|---|
 | Before (B5) | 26.36 | 14.97 | 21.47 | 23.15 |
 | After B7 | **24.58** | 15.58 | **19.27** | **21.96** |
+| After B7, together with A5 (current `main`) | **23.23** | 16.24 | **19.27** | **22.04** |
 
 - January curtailment: 172 → 190 GWh.
 - January price bias: +16.9 → +14.2 EUR/MWh.
 - Three of the four scores improve. January curtailment is now better than the baseline for
   the first time.
+- Together with A's unit commitment (A5), the June price gets worse (14.67 → 16.24, bias
+  −9 EUR/MWh). The Core limits keep the midday surplus in Germany. This is handed to A in
+  TASKS.md.
 
 **B6 repeated with the realistic market trade:** it still overshoots (Jan 437, Jun 838 GWh;
 observed 322 and 230). The market exchanges are now plausible in total, but the copper-plate

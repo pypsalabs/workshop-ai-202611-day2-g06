@@ -275,6 +275,10 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
   either way. Kept because it is the physical location, not fitted.
 
 ### Open points for B
+- **For A (after B7):** the June price is now 9 EUR/MWh too low on average (MAE 14.7 → 16.2).
+  The Core limits keep the midday surplus in Germany. In the model it is curtailed at about 0,
+  while in reality it sells at negative prices or is stored. Batteries (missing in the model) or
+  the negative bids are candidates.
 - **January curtailment is too low** (128 against 322 GWh). On 7 Jan the
   observed value is 103 GWh, the model has 17.
 - **For A:** in January the model exports 6.8 GW on average, against 2.3 GW
@@ -332,10 +336,10 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B1b offshore at landing points (by A) | 27.51 | 14.66 | 26.45 | 23.60 |
 | B5 seasonal gas CHP must-run | 26.36 | 14.97 | 21.47 | 23.15 |
 | A5 linear unit commitment, market run only | 24.08 | 14.67 | 21.47 | 23.47 |
-| B7 JAO Core limits: net position and maxBex per hour (**current `main`**) | TBD | TBD | TBD | TBD |
+| B7 JAO Core limits: net position and maxBex per hour (**current `main`**) | 23.23 | 16.24 | 19.27 | 22.04 |
 
-Current `main`: price bias Jan +14.2, Jun −5.8. Price correlation Jan 0.87,
-Jun 0.90.
+Current `main`: price bias Jan +14.4, Jun −9.1. Price correlation Jan 0.83,
+Jun 0.93.
 
 ### A4 negative bids for wind and solar (done)
 - `_negative_bids()`, called last in `calibrate()` so that B1 sees whole
