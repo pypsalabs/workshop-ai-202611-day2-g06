@@ -463,8 +463,8 @@ Jun 0.94 (0.935).
 
 ### Test week with A8 (candidate, not handed in)
 - `workshop/submission/candidates/2025-09-15_with_A8.csv`, made with `backcast_test` on the
-  current main (A1–A5, A8, B1–B8, B10 off). The handed-in file `workshop/submission/2025-09-15.csv`
-  (B, without A8) is **unchanged**; replacing it is a group decision.
+  current main (A1–A5, A8, B1–B8, B10 off). **Update (B):** the group decided to hand in the
+  version with A8 + B11; `workshop/submission/2025-09-15.csv` now holds it (commit 4f81128).
 - Model only (`testwoche_vergleich.png`): mean price 39.5 → 54.0 EUR/MWh (French nuclear in
   September 39.4 instead of 47 GW), peak 161 in both; curtailment 266 → 337 GWh.
 

@@ -312,25 +312,25 @@ notes(s, "Both are documented with numbers in PERSON_B.md (B4, B6). The bug was 
 # 12 Open points
 s = slide_with_title("Open points and next steps")
 text(s, 0.5, 1.4, 12.3, 5.8, [
-    "6 Jan is still worse than the baseline: extreme wind on a regional holiday, price +51 EUR/MWh",
-    "January curtailment now a bit too high in total (403 against 322 GWh), mainly 6 and 8 Jan",
-    "  Tried (B9): weather-dependent line rating; sits at its +30 % cap, curtailment halves",
-    "  Tried again (B6): grid run keeps market trade; 782 GWh, wrong direction",
-    "June evening price about 30 EUR/MWh too low; France 30 EUR/MWh too cheap in June",
-    "  Tried (B10): nuclear availability by month from 2024; France overshoots, June curtailment doubles",
+    "January price still too high at night: +14 to +20 EUR/MWh from 23 to 5 h (local)",
+    "Curtailment too high on windy days: Jan 394 against 322 GWh (6 Jan 110/73, 8 Jan 133/91)",
+    "  Tried: weather-dependent line rating (B9) halves it; grid run keeps market trade (B6) doubles it",
+    "June curtailment rose with A8 (365 against 230 GWh): a dearer France draws midday export",
+    "  the German grid cannot carry; worst on 23 and 27 June",
+    "June evening price still 28–36 EUR/MWh too low at 20–22 h; France itself now fits (58 against 62)",
     "GB, IT and ES still missing: they need an hourly price model, not a flat price",
-    "Test week (15–21 Sep) runs with all data in place: JAO limits, Nordic prices of August, fuel prices",
-    "  Prediction handed in: workshop/submission/2025-09-15.csv (slide 12)",
+    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 12)",
 ], size=18, bullet=True)
-notes(s, "All data for the test week that we use (JAO limits, fuel prices, temperatures) are pre-auction or "
-         "weather inputs, so the submission follows the rules.")
+notes(s, "All data for the test week that we use (JAO limits, fuel prices, Nordic prices of August, 2024 "
+         "availability profiles, temperatures) are pre-auction or weather inputs, so the submission follows the rules. "
+         "A8 is a trade-off: June price 16.7 -> 14.8, June curtailment 14.0 -> 20.3; the group kept it.")
 
 # 13 Reproduce
 s = slide_with_title("Reproduce and read more")
 text(s, 0.5, 1.4, 12.3, 5.8, [
     "Run: pixi run snakemake backcast_all -c4 --configfile config/config.backcast.yaml",
     "Changes: workshop/calibration.py (A and B), data/custom_extra_functionality.py (trade limits)",
-    "Fits: workshop/fit_wind.py, workshop/fit_chp.py, workshop/person_b/ (JAO download, diagnostics)",
+    "Fits: workshop/fit_wind.py, fit_chp.py, fit_dlr.py, fit_nuclear.py, workshop/person_b/ (JAO, diagnostics)",
     "Logs: workshop/TASKS.md (all steps, scores), workshop/PERSON_B.md (curtailment, with figures)",
     "Sources: Energy-Charts, BNetzA/SMARD, Deutsche WindGuard, Fraunhofer ISE, BMWK, AGEB, EWI, FfE, JAO",
 ], size=18, bullet=True)
