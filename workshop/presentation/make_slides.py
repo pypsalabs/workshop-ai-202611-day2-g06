@@ -153,7 +153,7 @@ notes(s, "All four scores are better than the baseline. June curtailment improve
 
 # 5 Current time series
 s = slide_with_title("The model now against observed",
-                     "Hourly price (top) and daily curtailment (bottom) of both training weeks")
+                     "Hourly price (top) and hourly curtailment (bottom) of both training weeks")
 image(s, FIG / "status_timeseries.png", 0.3, 1.45, 12.7, 6.0)
 notes(s, "June: price shape and curtailment pattern follow observed well; the evening peaks are still too "
          "low. January: 7 Jan curtailment now fits; 6 Jan (extreme wind, regional holiday) is still too "

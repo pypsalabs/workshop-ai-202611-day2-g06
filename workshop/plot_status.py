@@ -5,7 +5,7 @@
 Current state of the calibration against the baseline, both training weeks.
 
 Writes to workshop/figures/:
-- status_timeseries.png: hourly price and daily curtailment, observed /
+- status_timeseries.png: hourly price and hourly curtailment, observed /
   baseline / current model.
 - status_scores.png: the four scores step by step, read from the table
   "Scores, step by step" in workshop/TASKS.md.
@@ -66,17 +66,15 @@ def plot_timeseries() -> None:
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%a %d"))
 
         ax = axes[1, j]
-        obs, b, c = (daily(base, "curtailment_observed"), daily(base, "curtailment_model"),
-                     daily(cur, "curtailment_model"))
-        x = np.arange(len(obs))
-        w = 0.27
-        ax.bar(x - w, obs.values, w, color=INK)
-        ax.bar(x, b.reindex(obs.index).values, w, color=st.NEUTRAL)
-        ax.bar(x + w, c.reindex(obs.index).values, w, color=BLUE)
-        ax.set_xticks(x, obs.index.strftime("%a %d"))
-        ax.set_title(f"TSO curtailment of wind and solar, {name} 2025, GWh per day", loc="left", pad=16)
-        ax.text(0, 1.0, f"curtailment_daily_mae_gwh: baseline {cb:.1f}, now {cc:.1f}",
+        # Hourly lines like the price panel; the score itself compares daily sums.
+        ax.plot(base.index, base.curtailment_model / 1e3, color=st.NEUTRAL, lw=1.2)
+        ax.plot(cur.index, cur.curtailment_model / 1e3, color=BLUE, lw=1.4)
+        ax.plot(cur.index, cur.curtailment_observed / 1e3, color=INK, lw=1.1)
+        ax.set_ylim(bottom=0)
+        ax.set_title(f"TSO curtailment of wind and solar, {name} 2025, GW", loc="left", pad=16)
+        ax.text(0, 1.0, f"curtailment_daily_mae_gwh (daily sums): baseline {cb:.1f}, now {cc:.1f}",
                 transform=ax.transAxes, fontsize=7.5, color="#444444", va="bottom")
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%a %d"))
 
     st.legend_squares(axes[0, 0], [(INK, "observed"), (st.NEUTRAL, "baseline"),
                                    (BLUE, "now (A1 to A5, B1 to B8)")], loc="lower right")
