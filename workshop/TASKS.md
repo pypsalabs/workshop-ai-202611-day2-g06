@@ -404,6 +404,23 @@ Jun 0.93.
   bias is almost all the windy 6 and 7 January: surplus that does not get
   out (exports, neighbours), not start-up costs.
 
+### A6 experiment: automatic calibration with cross-validation (not adopted)
+- `workshop/calib_search/`, details in `ERGEBNIS.md`. optuna, nevergrad and scipy tuned four
+  parameters within their source ranges (lignite must-run 2–6 GW, unavailability ×0.7–1.3,
+  wind premium bid −40 to −5, start-up cost ×0.5–2), price only, market run only. Each
+  library fitted one week and was checked on the other, then fitted both weeks.
+- **Cross-validation:** fitted on January, optuna and scipy make June twice as bad (+16.7 and
+  +15.6 EUR/MWh). They raise the lignite must-run to over 5 GW. Fitted on June, every library
+  lowers it to 2 GW. **The lignite must-run is seasonal; a fixed fitted value overfits.**
+- Best fit on both weeks: optuna 18.48 (today 19.73). It relies on the seasonal levers
+  (must-run 2.6 GW, unavailability ×0.78), so it is not adopted.
+- **Start-up costs went up in all six searches.** Start-up ×1.9 alone gives 19.08 (Jan
+  22.37, Jun 15.79), ×1.5 gives 19.33. This is the one candidate that holds in both weeks, but
+  it **needs a source** before adoption; otherwise it is fitted too.
+- Libraries: optuna converges fastest, nevergrad (NGOpt) generalises best but wastes the
+  first evaluations at small budgets, scipy Nelder-Mead is slowest. Use any of them only
+  with cross-validation.
+
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model
   minus observed): night +40, morning and day +14, evening +6, late +23. At
