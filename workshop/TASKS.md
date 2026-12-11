@@ -449,6 +449,13 @@ Jun 0.93.
 - French price in the model minus observed (diagnosis only): Jan +5 → −0.6, Jun −32 → −2.7.
 - Scores against B8c: price_mae Jan 21.13 → **20.28**, Jun 16.68 → **14.76**. Curtailment
   Jan 15.17 → **13.61**, **Jun 14.16 → 19.97 (worse)**.
+- **Why B10 failed and A8 works (for B):** B10 and A8 were done at the same time. B10
+  multiplied its monthly factors by the existing `p_max_pu`, which is already 0.715 for French
+  nuclear (from `data/nuclear_p_max_pu.csv`). The fleet was thus cut twice: about 39 GW in
+  January and 32 GW in June, instead of about 49 and 40. That is why France overshot (June 80
+  against 62 EUR/MWh) and January got worse. A8 sets the availability in GW and *replaces*
+  the factor. B10's hook stays switched off, so the two do not stack. BE, CH and CZ from B10
+  could be redone the same way.
 - **For B:** June curtailment gets worse (363 GWh against 230 observed). With a more expensive
   France, the June trade changes. Please check whether the June curtailment now shows a
   different weakness of the grid run.
