@@ -145,18 +145,19 @@ image(s, FIG / "status_scores.png", 0.3, 1.5, 12.7, 4.1)
 table(s, 1.6, 5.75, 10.1, [
     ["", "price_mae Jan", "price_mae Jun", "curtailment Jan", "curtailment Jun"],
     ["Baseline", "22.2", "18.7", "20.4", "72.5"],
-    ["Now (A1–A5, B1–B7)", "23.2", "16.2", "19.3", "22.0"],
+    ["Now (A1–A5, B1–B8)", "21.1", "16.7", "15.2", "14.0"],
 ], col_w=[2.9, 1.8, 1.8, 1.8, 1.8], size=14, highlight_last=True)
-notes(s, "June curtailment improved by 70 %, June price by 13 %. January curtailment is now slightly better "
-         "than baseline, but for physical reasons: the baseline was close only because offshore wind was far "
-         "too high (see B1). January price is still slightly worse than the baseline.")
+notes(s, "All four scores are better than the baseline. June curtailment improved by 81 %, January "
+         "curtailment by 26 %, June price by 11 %, January price by 5 %. The January curtailment dip after B1 "
+         "was expected: the baseline matched January only because offshore wind was far too high.")
 
 # 5 Current time series
 s = slide_with_title("The model now against observed",
                      "Hourly price (top) and daily curtailment (bottom) of both training weeks")
 image(s, FIG / "status_timeseries.png", 0.3, 1.45, 12.7, 6.0)
-notes(s, "June: price shape and curtailment pattern follow observed well. January: windy days 6-7 Jan "
-         "still too expensive, and Tuesday 7 Jan curtails far too little.")
+notes(s, "June: price shape and curtailment pattern follow observed well; the evening peaks are still too "
+         "low. January: 7 Jan curtailment now fits; 6 Jan (extreme wind, regional holiday) is still too "
+         "expensive and curtails too much.")
 
 # 6 Price steps (A)
 s = slide_with_title("Price (A): merit order, availability, inflexibility")
@@ -173,8 +174,8 @@ table(s, 0.5, 1.4, 12.3, [
      "PyPSA-Eur unit_commitment.csv"],
 ], col_w=[2.2, 7.4, 2.7], size=13)
 text(s, 0.5, 5.7, 12.3, 1.5, [
-    "Effect: price correlation in June 0.90 → 0.93, January price error 28.2 → 23.2 after the dip caused by "
-    "realistic wind; the January level is still +14 EUR/MWh too high on windy days.",
+    "Effect: price correlation in June 0.90 → 0.93; together with B's trade limits and Nordic markets the "
+    "January price error fell from 28.2 (after realistic wind) to 21.1, below the baseline's 22.2.",
 ], size=15, color=GREY)
 notes(s, "Person A's steps. Details and per-step scores in workshop/TASKS.md.")
 
@@ -239,6 +240,29 @@ text(s, 8.7, 1.6, 4.4, 5.6, [
 ], size=15, bullet=True)
 notes(s, "The 50/50 split between industry and district heating is our assumption.")
 
+# 10b Nordic markets (B8)
+s = slide_with_title("Both scores (B8): Norway and Sweden",
+                     "On windy days the whole north-west was cheap; the model's neighbours were not")
+image(s, FIG / "neighbour_prices_jan67.png", 0.3, 1.45, 8.0, 3.6)
+text(s, 8.5, 1.5, 4.6, 5.8, [
+    "6–7 Jan: lignite ran at 8.5 GW in the model, 4.7 GW in reality; the price stayed at 90 instead of 5–40",
+    "Cause: Norway and Sweden are missing (BACKCAST.md); Denmark was 158 instead of 82 EUR/MWh",
+    "7 HVDC links (NordLink, Skagerrak, NorNed, …, 6.9 GW) to price-taking NO2, SE3, SE4",
+    "Price: previous month's mean by hour of day, known before the auction",
+    "Grid run keeps the HVDC market schedule, as in reality",
+], size=14, bullet=True)
+table(s, 0.5, 5.3, 7.8, [
+    ["", "price Jan", "price Jun", "curt. Jan", "curt. Jun"],
+    ["before (B7)", "23.2", "16.2", "19.3", "22.0"],
+    ["flat Nordic price", "22.1", "20.4", "40.0", "18.0"],
+    ["+ HVDC schedule kept", "22.1", "20.4", "17.2", "15.5"],
+    ["+ price by hour (B8c)", "21.1", "16.7", "15.2", "14.0"],
+], col_w=[2.6, 1.3, 1.3, 1.3, 1.3], size=12, highlight_last=True)
+notes(s, "Each sub-step has a physical reason: without the fixed schedule the grid run abused NordLink for "
+         "redispatch; a flat price undercut the evening peaks that Nordic hydro also earns. Denmark now matches "
+         "(82 against 82) and load shedding in western Denmark is gone. GB, IT, ES are left out because their "
+         "prices follow their own wind and solar hour by hour.")
+
 # 11 What did not work
 s = slide_with_title("What we tried and did not adopt")
 image(s, FIG / "sensitivity_line_limit.png", 0.2, 1.3, 6.4, 3.0)
@@ -259,13 +283,13 @@ notes(s, "Both are documented with numbers in PERSON_B.md (B4, B6). The bug was 
 # 12 Open points
 s = slide_with_title("Open points and next steps")
 text(s, 0.5, 1.4, 12.3, 5.8, [
-    "January curtailment is still 60 % of observed (190 against 322 GWh); Tuesday 7 Jan: 34 against 103 GWh",
-    "  The north-south corridor is not congested enough in the model: clustering to 100 nodes merges parallel lines",
-    "January exports 7.2 GW in the model against 2.3 GW observed, also below the JAO limits",
-    "  Neighbours too expensive, or German plants too cheap; drives the January price bias (+14 EUR/MWh)",
-    "June price now 9 EUR/MWh too low: the midday surplus stays in Germany",
-    "  Batteries are missing in the model",
-    "Next: solve the test week (15–21 Sep) and hand in workshop/submission/2025-09-15.csv",
+    "6 Jan is still worse than the baseline: extreme wind on a regional holiday, price +51 EUR/MWh",
+    "January curtailment now a bit too high in total (403 against 322 GWh), mainly 6 and 8 Jan",
+    "June evening price about 30 EUR/MWh too low; France 30 EUR/MWh too cheap in June",
+    "  Candidate: nuclear outages in the late June heat (announced unavailability, REMIT)",
+    "GB, IT and ES still missing: they need an hourly price model, not a flat price",
+    "Test week (15–21 Sep) runs with all data in place: JAO limits, Nordic prices of August, fuel prices",
+    "  The submission file is ready: workshop/submission/2025-09-15.csv",
 ], size=18, bullet=True)
 notes(s, "All data for the test week that we use (JAO limits, fuel prices, temperatures) are pre-auction or "
          "weather inputs, so the submission follows the rules.")

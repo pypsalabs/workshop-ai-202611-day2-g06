@@ -20,7 +20,10 @@ the work and reuse it in the presentation.
 | B5 | Seasonal, heat-driven gas CHP must-run | 21.47 | 23.15 | 26.36 | 14.97 |
 | B6 | Experiment: grid run keeps the market trade (not adopted) | – | – | – | – |
 | A5 | Linear unit commitment in the market run (done by A) | 21.47 | 23.47 | 24.08 | 14.67 |
-| B7 | Hourly Core flow-based limits from JAO | **19.27** | **22.04** | **23.23** | 16.24 |
+| B7 | Hourly Core flow-based limits from JAO | 19.27 | 22.04 | 23.23 | 16.24 |
+| B8 | Norway and Sweden behind 7 HVDC links (flat previous-month price) | 40.02 | 17.97 | 22.05 | 20.39 |
+| B8b | Grid run keeps the market schedule of these HVDC links | 17.22 | 15.46 | 22.05 | 20.39 |
+| B8c | Nordic price by hour of day from the previous month | **15.19** | **14.02** | **21.13** | **16.68** |
 
 Each row also contains Person A's changes made before it (fuel prices, plant availability,
 must-run, negative bids). The full chain is in the "Scores, step by step" table of
@@ -30,10 +33,10 @@ better.
 ![Scores step by step](figures/status_scores.png)
 ![Current model against baseline and observed](figures/status_timeseries.png)
 
-**Where we stand:** both curtailment scores are now better than the baseline: June
-72.5 → 22.0 GWh per day (−70 %), January 20.4 → 19.3. January is still too low in total: the
-model curtails 190 GWh, while 322 GWh were observed. The rest of this
-document explains how we got here.
+**Where we stand:** all four scores are better than the baseline. Curtailment MAE: January
+20.4 → 15.2, June 72.5 → 14.0 (−81 %). Price MAE: January 22.2 → 21.1, June 18.7 → 16.7.
+Two days are still worse than the baseline: 6 January (extreme wind on a regional public
+holiday, price +51 EUR/MWh) and 26 June (a 250 EUR/MWh scarcity spike).
 
 ### Rules followed in every step
 
@@ -404,18 +407,97 @@ market still places them in a way the German grid cannot deliver. B6 stays rejec
 
 ---
 
+## B8 Norway and Sweden (task 2.1)
+
+**Why.** Two days were still worse than the baseline: 6 and 7 January, the windiest days.
+Against measured generation (Energy-Charts), the model ran lignite at 8.5 GW where reality
+ran 4.7 GW, and lignite set a German price of about 90 EUR/MWh instead of 5–40. The model
+price was held up by the neighbours. Against their observed day-ahead prices (allowed for
+the training weeks):
+
+![Neighbour prices](figures/neighbour_prices_jan67.png)
+
+On 6–7 January the north-western neighbours were 30–65 EUR/MWh too expensive. Denmark was
+wrong all week (model 158, observed 82). The model leaves out Norway and Sweden
+(BACKCAST.md, "Known limits"), whose hydropower flows into Denmark, Germany, the Netherlands
+and Poland.
+
+**What we changed** (`add_nordic_markets()` in [calibration.py](calibration.py), both runs):
+
+- **Interconnectors.** Seven HVDC links with their nominal capacities. Each lands at the
+  nearest model bus.
+
+  | Link | Connects | GW |
+  |---|---|---|
+  | NordLink | DE–NO2 | 1.4 |
+  | Baltic Cable | DE–SE4 | 0.6 |
+  | Skagerrak | DK1–NO2 | 1.7 |
+  | Konti-Skan | DK1–SE3 | 0.7 |
+  | Øresund | DK2–SE4 | 1.3 |
+  | NorNed | NL–NO2 | 0.7 |
+  | SwePol | PL–SE4 | 0.6 |
+
+- **Nordic markets.** NO2, SE3 and SE4 are price takers: each buys or sells any amount at a
+  given price.
+- **Price (B8c).** The previous month's mean day-ahead price of the zone for each hour of the
+  day (Energy-Charts). It is known before every auction of the week, so it is allowed for the
+  test week too: January uses December 2024, June uses May 2025, and the test week uses
+  August 2025. Files: `data/backcast/nordic_prices_previous_month_by_hour.csv`, plus the flat
+  version.
+- **Left out:** GB, IT and ES. Their prices follow their own wind and solar hour by hour, and
+  a flat price would represent them badly.
+
+**B8b: the grid run keeps the HVDC schedule.**
+
+- **Problem.** With B8 alone, January curtailment collapsed (MAE 19.3 → 40.0). The grid run
+  used NordLink and Baltic Cable to relieve the north-south bottleneck, the same redispatch
+  freedom as in B6.
+- **Reality.** Market-coupled HVDC links run exactly on their market schedule.
+- **Change.** The grid run now gets the solved market run as input:
+  - `rules/backcast.smk` adds an input `market` for the grid variant;
+  - `scripts/backcast/solve_week.py` calls `calibrate_grid_from_market(n, market)`;
+  - that function fixes these links to their market flow, hour by hour.
+
+**B8c: the price by hour of day.** With a flat price, the June evening was 30–47 EUR/MWh too
+low: the flat Nordic supply at 64 EUR/MWh undercut the evening peak. Nordic hydro prices its
+water against the coupled continental market, with an evening premium. The previous month's
+profile by hour of day captures this without any information from the target week.
+
+**Result.**
+
+| | Price MAE Jan | Price MAE Jun | Curtailment MAE Jan | Curtailment MAE Jun |
+|---|---|---|---|---|
+| B7 | 23.23 | 16.24 | 19.27 | 22.04 |
+| B8 (flat price) | 22.05 | 20.39 | 40.02 | 17.97 |
+| B8 + B8b | 22.05 | 20.39 | 17.22 | 15.46 |
+| B8 + B8b + B8c (current `main`) | **21.13** | **16.68** | **15.19** | **14.02** |
+
+- **Denmark** now matches (model 82, observed 82). Load shedding in western Denmark is gone.
+- **6 January** improves (price error 62 → 51) but is still worse than the baseline.
+- **7 January curtailment** now fits (94 against 103 GWh).
+
+**Test week checked.** `backcast_test` runs. The JAO limits and the Nordic links are active,
+and the file has 168 hours and no gaps. The model's test week is windy (wind 40–44 GW on the
+first days, mean 28.5 GW), so its price is low (mean 39.5 EUR/MWh). That conclusion comes
+from the model's inputs only; no observed data of the test week was looked at.
+
+---
+
 ## Open points
 
-1. **January curtailment is still half of the observed value.** The 7th of January is the
-   worst day: 29 GWh in the model against 103 observed. The north-south corridor is still
-   not congested enough.
-   - Clustering to 100 nodes merges parallel lines; that is a candidate cause.
-   - The grid run also redispatches every plant in every country freely, which real
-     redispatch cannot do (task 3.1, rated "don't try").
-2. **January exports.** The model exports 6.8 GW on average against 2.3 GW observed, without
-   the cap binding. The neighbours look too expensive in the model, or German plants too
-   cheap. This is shared with Person A.
-4. **The June solar weekend** (28 and 29 June) still curtails a bit too much.
+1. **6 January** is still worse than the baseline: price +51 EUR/MWh, curtailment 130
+   against 76 GWh. It was an extreme wind day and a public holiday in Bavaria,
+   Baden-Württemberg and Saxony-Anhalt. In reality lignite was turned down further than in the
+   model.
+2. **January curtailment is now a bit too high in total** (403 against 322 GWh), mainly on
+   6 and 8 January. It was too low before B8b, so the north-south corridor now congests,
+   perhaps slightly too much.
+3. **June evening price** is still about 30 EUR/MWh too low at 18–19 UTC. France is 30 EUR/MWh
+   too cheap in June (model 29, observed 62), perhaps because of nuclear outages in the late
+   June heat. Announced unavailability (REMIT) would be the allowed source.
+4. **GB, IT and ES** are still missing. They would need an hourly price model, not a flat
+   price.
+5. **26 June scarcity spike** (250 EUR/MWh) is out of reach for this model.
 
 ## Reproducing
 
