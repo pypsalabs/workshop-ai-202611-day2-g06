@@ -142,7 +142,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | Priority | Task | Difficulty (organisers) | Owner | Status | Effect on scores |
 |---|---|---|---|---|---|
 | 1 | Fuel prices: monthly gas price, check the lignite merit order | basis | A | done | price_mae Jan 22.24 → 21.74, Jun 18.73 → 17.69; curtailment Jan 20.44 → 19.35, Jun 72.53 → 73.27 |
-| 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | open | |
+| 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | done | thermal unavailability (EWI) and German biomass capacity factor 0.45: price_mae Jan 21.74 → 28.18, Jun 17.69 → 18.68 (price correlation Jan 0.84 → 0.92, night prices now too high, see must-run); curtailment Jan 19.35 → 34.23, Jun 73.27 → 45.22 |
 | 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | open | |
 | 4 | 1.2 Negative bids for wind and solar | medium | A | open | |
 | later | 2.2 Linear start-up costs | hard | A | open | |

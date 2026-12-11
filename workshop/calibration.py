@@ -72,9 +72,43 @@ def _fuel_prices(n: pypsa.Network) -> None:
     ).join(delta.add(gen.marginal_cost[gas], axis=1))
 
 
+# Average unavailability (planned revisions and forced outages) of thermal
+# plants, from experience of past years: EWI Merit-Order Tool 2025,
+# documentation, Table 5. Applied to all countries.
+UNAVAILABILITY = {
+    "lignite": 0.13, "coal": 0.20, "CCGT": 0.13, "OCGT": 0.13,
+    "oil": 0.15, "waste": 0.15,
+}
+
+
+def _thermal_availability(n: pypsa.Network) -> None:
+    """Reduce the available capacity of thermal plants by their unavailability."""
+    for carrier, share in UNAVAILABILITY.items():
+        sel = n.generators.index[n.generators.carrier == carrier]
+        n.generators.loc[sel, "p_max_pu"] *= 1 - share
+        cols = n.generators_t.p_max_pu.columns.intersection(sel)
+        n.generators_t.p_max_pu[cols] *= 1 - share
+
+
+# Biomass in Germany runs far below its capacity (fuel, heat demand, flexible
+# biogas): 36 TWh public net generation from 9.1 GW in 2024, a capacity
+# factor of 0.45 (Energy-Charts / Fraunhofer ISE). 2024 is used, because the
+# 2025 total includes the test week.
+BIOMASS_CF_DE = 36.0e6 / (9.1e3 * 8784)
+
+
+def _biomass_availability(n: pypsa.Network) -> None:
+    """Cap German biomass at its average capacity factor."""
+    country = n.generators.bus.map(n.buses.country)
+    sel = n.generators.index[(n.generators.carrier == "biomass") & (country == "DE")]
+    n.generators.loc[sel, "p_max_pu"] = BIOMASS_CF_DE
+
+
 def _price_changes(n: pypsa.Network) -> None:
     """All changes of Person A (price_mae), one step at a time."""
     _fuel_prices(n)
+    _thermal_availability(n)
+    _biomass_availability(n)
 
 
 # --- Person B: curtailment -------------------------------------------------
