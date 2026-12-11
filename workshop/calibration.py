@@ -298,10 +298,61 @@ def split_small_solar(n: pypsa.Network) -> None:
     assert np.isclose(total_before, total_after), "solar capacity changed in split"
 
 
+# Where German offshore wind lands, by model bus (nearest bus to the onshore
+# grid connection point), MW of grid connection in operation by end of 2024.
+# North Sea: TenneT project list (tennet.eu, Offshore-Projekte Deutschland).
+# Connection points: TenneT project pages; DolWin5 and BorWin5 (2025) are left
+# out, because their start dates within 2025 are uncertain.
+#   DE0 56 (Emsland): Diele (BorWin1 400, BorWin2 800) and Dörpen West
+#                     (DolWin1 800, DolWin2 916, DolWin3 900)
+#   DE0 36 (Jade/Ems coast): Emden Ost (BorWin3 900, DolWin6 900; the 380 kV
+#                     line runs to Conneforde), and the AC farms alpha ventus 60
+#                     (Hagermarsch), Riffgat 113 (Emden), Nordergründe 111
+#                     (Inhausen)
+#   DE0 44 (Büttel): HelWin1 576, HelWin2 690, SylWin1 864
+# Baltic Sea (50Hertz): Lubmin (Baltic 2 288, Wikinger 350, Arkona 385, Baltic
+# Eagle 476) -> DE0 37; Bentwisch (Baltic 1 48) -> DE0 62.
+OFFSHORE_LANDING_MW = {
+    "north": {"DE0 56AC": 3816.0, "DE0 36AC": 2084.0, "DE0 44AC": 2130.0},
+    "baltic": {"DE0 37AC": 1499.0, "DE0 62AC": 48.0},
+}
+
+
+def connect_offshore_at_landing_points(n: pypsa.Network) -> None:
+    """
+    Feed German offshore wind in at the buses where the farms are connected.
+
+    PyPSA-Eur attaches offshore wind to the coastal buses next to the sea
+    area with the most potential, so in the North Sea it lands near Kiel and
+    Hamburg and not in the Emsland. After ``reallocate_offshore`` set the
+    total of each sea, this replaces the generators of each sea by one
+    generator per landing bus, with the capacity-weighted profile of that sea.
+    """
+    gi = german_wind(n, WIND_CARRIERS["offwind"])
+    baltic = pd.Series(n.buses.x[n.generators.bus[gi]].values > BALTIC_MIN_LON, gi)
+    p_max = n.generators_t.p_max_pu
+    template = n.generators.loc[gi[0]]
+    for sea, landing in OFFSHORE_LANDING_MW.items():
+        old = gi[baltic.values] if sea == "baltic" else gi[~baltic.values]
+        p_nom = n.generators.p_nom[old]
+        profile = p_max[old].mul(p_nom, axis=1).sum(axis=1) / p_nom.sum()
+        share = pd.Series(landing) / sum(landing.values())
+        names = pd.Index([f"{bus} offwind-ac landing" for bus in share.index])
+        n.remove("Generator", old)
+        n.add(
+            "Generator", names, bus=share.index, carrier=template.carrier,
+            p_nom=(share * p_nom.sum()).values, p_nom_min=(share * p_nom.sum()).values,
+            p_nom_max=(share * p_nom.sum()).values,
+            marginal_cost=template.marginal_cost, efficiency=template.efficiency,
+            p_max_pu=pd.DataFrame({nm: profile for nm in names}),
+        )
+
+
 def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     """All changes of Person B (curtailment_daily_mae_gwh)."""
     # B1: wind. Fitted by workshop/fit_wind.py, see workshop/TASKS.md.
     reallocate_offshore(n)
+    connect_offshore_at_landing_points(n)
     map_wind_availability(n, pd.read_csv(WIND_MAPPING))
     # B2: small rooftop PV is out of reach of TSO redispatch.
     if variant == "grid":

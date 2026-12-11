@@ -257,6 +257,23 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
   capacity in the north and lower the January price (+19 too high). This
   overlaps A3, so A and B have to agree on it first.
 
+### B1b offshore at its landing points (done by A, **B please review**)
+- Check of the offshore distribution after B1: only North Sea vs Baltic was
+  right. Within the North Sea, PyPSA-Eur put 2.4 GW at DE0 35 (Kiel/Neumünster)
+  and 1.8 GW at DE0 86 (Hamburg-West), where no farm is connected, and
+  **0 GW in the Emsland** (Diele, Dörpen West), where most of it lands.
+  In the Baltic, 0.8 GW sat at Rostock instead of Lubmin.
+- `connect_offshore_at_landing_points()` (B's section, after
+  `reallocate_offshore`): the North Sea total is split by the grid connections
+  in operation (TenneT project list): DE0 56 Emsland 3.8 GW, DE0 36
+  Emden Ost/Jade 2.1 GW, DE0 44 Büttel 2.1 GW. Baltic: Lubmin (DE0 37)
+  1.5 GW, Bentwisch (DE0 62) 0.05 GW. One generator per landing bus with the
+  capacity-weighted profile of its sea, so B1's mapping and the total
+  (9.5 GW) stay unchanged. DolWin5/BorWin5 (2025) left out.
+- Market run unchanged (one zone). Grid run: Jan 130 → 137 GWh (MAE
+  27.37 → 26.45), Jun 269 → 347 GWh (MAE 21.15 → 23.60). A small effect
+  either way. Kept because it is the physical location, not fitted.
+
 ### Open points for B
 - **January curtailment is too low** (128 against 322 GWh). On 7 Jan the
   observed value is 103 GWh, the model has 17.
@@ -311,7 +328,8 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | A3b biomass flat | 27.51 | 16.67 | 26.93 | 63.16 |
 | B2 small rooftop PV not curtailable (grid run) | 27.51 | 16.67 | 27.51 | 57.72 |
 | B3 net position cap DE-LU | 27.51 | 14.78 | 27.37 | 20.86 |
-| A4 negative bids, market run only (**current `main`**) | 27.51 | 14.66 | 27.37 | 21.15 |
+| A4 negative bids, market run only | 27.51 | 14.66 | 27.37 | 21.15 |
+| B1b offshore at landing points (**current `main`**) | 27.51 | 14.66 | 26.45 | 23.60 |
 
 Current `main`: price bias Jan +19.2, Jun −3.2. Price correlation Jan 0.92,
 Jun 0.91 (0.905).
