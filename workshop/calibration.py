@@ -104,11 +104,38 @@ def _biomass_availability(n: pypsa.Network) -> None:
     n.generators.loc[sel, "p_max_pu"] = BIOMASS_CF_DE
 
 
+def _biomass_must_run(n: pypsa.Network) -> None:
+    """German biomass feeds in flat: about 70 % is biogas, mostly on fixed EEG
+    tariffs or with digesters that cannot stop (UBA/DBFZ, AGEE-Stat 2025)."""
+    country = n.generators.bus.map(n.buses.country)
+    sel = n.generators.index[(n.generators.carrier == "biomass") & (country == "DE")]
+    n.generators.loc[sel, "p_min_pu"] = n.generators.p_max_pu[sel]
+
+
+# Must-run of conventional plants in Germany: the Bundesnetzagentur found a
+# conventional generation base of about 13 to 14 GW in hours with negative
+# prices in 2019 and 2020 (Bericht über die Mindesterzeugung, 2021), mostly
+# for negative balancing reserve and heat supply. About 8 GW of it was
+# nuclear, which no longer runs, leaving about 5.5 GW. Split between lignite
+# (slow, mine-coupled, main reserve provider) and gas CHP: our assumption.
+MUST_RUN_DE_GW = {"lignite": 4.0, "CCGT": 1.5}
+
+
+def _must_run(n: pypsa.Network) -> None:
+    """Keep a minimum output of German lignite and gas CHP in every hour."""
+    country = n.generators.bus.map(n.buses.country)
+    for carrier, gw in MUST_RUN_DE_GW.items():
+        sel = n.generators.index[(n.generators.carrier == carrier) & (country == "DE")]
+        n.generators.loc[sel, "p_min_pu"] = gw * 1e3 / n.generators.p_nom[sel].sum()
+
+
 def _price_changes(n: pypsa.Network) -> None:
     """All changes of Person A (price_mae), one step at a time."""
     _fuel_prices(n)
     _thermal_availability(n)
     _biomass_availability(n)
+    _must_run(n)
+    _biomass_must_run(n)
 
 
 # --- Person B: curtailment -------------------------------------------------
