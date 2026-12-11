@@ -543,6 +543,23 @@ def calibrate_grid_from_market(n: pypsa.Network, market: pypsa.Network) -> None:
     print(f"Grid run: {len(links)} Nordic HVDC links fixed to the market schedule", flush=True)
 
 
+# B10: seasonal nuclear availability of the neighbours (refuelling and
+# maintenance), from 2024 output, see workshop/fit_nuclear.py.
+NUCLEAR_AVAILABILITY = HERE.parent / "data/backcast/nuclear_availability_by_month.csv"
+
+
+def nuclear_availability(n: pypsa.Network) -> None:
+    av = pd.read_csv(NUCLEAR_AVAILABILITY, index_col=0)
+    country = n.generators.bus.map(n.buses.country)
+    for cc in av.columns:
+        sel = n.generators.index[(n.generators.carrier == "nuclear") & (country == cc)]
+        if sel.empty:
+            continue
+        pu = av[cc].reindex(n.snapshots.month).values
+        df = pd.DataFrame({g: n.generators.at[g, "p_max_pu"] * pu for g in sel}, index=n.snapshots)
+        n.generators_t.p_max_pu = n.generators_t.p_max_pu.drop(columns=sel, errors="ignore").join(df)
+
+
 # B9: weather-dependent rating of German overhead lines (Freileitungsmonitoring),
 # fitted by workshop/fit_dlr.py from the model's own 2025 weather: factor on the
 # static rating, between 1 and 1.3 (BMWi, 50Hertz: up to ~30 % in strong wind).
@@ -567,6 +584,10 @@ def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     add_nordic_markets(n)
     # B5: heat-driven gas CHP must-run, higher in winter (both runs).
     chp_must_run(n)
+    # B10: nuclear availability by month from 2024, tried and NOT adopted
+    # (PERSON_B.md): June price 16.7 -> 15.7, but Jan price 21.1 -> 23.5 and
+    # June curtailment 14 -> 28 (more export at midday).
+    # nuclear_availability(n)
     # B2: small rooftop PV is out of reach of TSO redispatch.
     if variant == "grid":
         split_small_solar(n)

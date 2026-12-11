@@ -558,6 +558,30 @@ fits (e.g. 1.1) would be tuning to the training weeks.
 
 ---
 
+## B10 Experiment: seasonal nuclear availability of the neighbours (not adopted)
+
+**Why.** Nuclear had no unavailability in the model (A2 covers fossil plants only): all
+65.7 GW of French nuclear was available every hour, and France was 30 EUR/MWh too cheap in June.
+
+**Method** ([fit_nuclear.py](fit_nuclear.py); hook `nuclear_availability()` in
+`calibration.py`, switched off). Availability per month = high percentile of the hourly
+nuclear output of **2024** (Energy-Charts `public_power`; no 2025 outcomes) / capacity in
+operation through 2024 (FR 61.4, BE 3.9, CH 3.0, CZ 4.0 GW). FR: 0.84 in January, 0.66–0.67 in
+June, 0.68–0.70 in September. First try: 95th percentile. Second try: maximum. We chose the
+maximum *after* seeing the first result: output can never exceed availability, so the maximum is the tighter bound.
+
+| | price Jan | price Jun | curtailment Jan | curtailment Jun |
+|---|---|---|---|---|
+| B8c (current `main`) | 21.13 | 16.68 | 15.17 | 14.26 |
+| B10, 95th percentile | 23.55 | 16.17 | 17.64 | 28.58 |
+| B10, maximum | 23.50 | 15.67 | 17.59 | 27.99 |
+
+**Conclusion.** Not adopted. France now overshoots (June 80 against 62 EUR/MWh), German nights
+in June sit flat at 98 EUR/MWh, and the dearer neighbours draw more German export at midday,
+which the grid cannot carry: June curtailment doubles. Only the June price improves.
+
+---
+
 ## Open points
 
 1. **6 January** is still worse than the baseline: price +51 EUR/MWh, curtailment 130
