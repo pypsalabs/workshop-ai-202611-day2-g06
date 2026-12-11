@@ -299,8 +299,8 @@ text(s, 0.4, 4.4, 6.2, 3.0, [
 ], size=14, bullet=True)
 text(s, 6.9, 4.4, 6.2, 3.0, [
     "Grid run keeps the market's cross-border trade (real redispatch)",
-    "  Overshoots 3–5×: the copper-plate market trades what the grid cannot deliver",
-    "  Still too much with the JAO limits, so not adopted",
+    "  Overshoots 2–3× (Jan 782, Jun 720 GWh against 322, 230), even with JAO limits",
+    "  The copper-plate market trades what the German grid cannot deliver: not adopted",
     "Bug caught: a solar split lost half the PV and looked too good (June MAE 18.8)",
 ], size=14, bullet=True)
 notes(s, "Both are documented with numbers in PERSON_B.md (B4, B6). The bug was caught by a with/without run.")

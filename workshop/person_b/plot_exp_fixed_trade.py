@@ -20,8 +20,8 @@ for ax, w in zip(axes, ["2025-01-06", "2025-06-23"]):
     ax.plot(x, obs.reindex(days).values, color="#222222", lw=1.6, marker="o", ms=3.5)
     ax.set_xticks(x, [d.strftime("%a %d") for d in days], fontsize=7.5)
     ax.set_title(f"Week of {start:%d %b}", loc="left", fontsize=9)
-st.legend_squares(axes[1], [(st.BLUE, "grid run as now"), (st.NEUTRAL, "market trade fixed (experiment)"),
-                            ("#222222", "observed")])
+st.legend_squares(axes[0], [(st.BLUE, "grid run as now"), (st.NEUTRAL, "market trade fixed (experiment)"),
+                            ("#222222", "observed")], loc="upper right")
 fig.suptitle("Curtailment if the grid run keeps the market's cross-border trade, GWh per day",
              x=0.01, ha="left", fontweight="bold")
 fig.savefig("workshop/figures/experiment_fixed_trade.png", dpi=300)

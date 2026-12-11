@@ -342,6 +342,22 @@ from the official score):
   before the auction and allowed for the test week).
 - Not adopted.
 
+**Re-run on the current model (after B7 JAO limits and B8 Nordic links).** Same experiment;
+the grid run now also keeps the Nordic HVDC schedule, as `solve_week.py` does since B8.
+
+| GWh per week | Jan total | Jun total | Mon 6 Jan | Wed 8 Jan |
+|---|---|---|---|---|
+| Observed | 322 | 230 | 76 | 88 |
+| Grid run as now (B8c) | 403 | 260 | 130 | 127 |
+| Grid run, market trade fixed | 782 | 720 | 266 | 181 |
+
+Still 2× too much in January and 3× in June, even with the flow-based JAO limits in the
+market. The market run treats Germany as one copper plate, and those limits only cap the net position and the
+border exchanges. The internal German grid cannot deliver all of that trade. Fixing it therefore adds congestion,
+the opposite of what January (already too high) needs. Still not adopted. *Redispatch from
+the market schedule* fixes even more than the trade (all dispatch outside Germany), so it can
+only raise curtailment further.
+
 ---
 
 ## B7 Hourly Core flow-based limits from JAO

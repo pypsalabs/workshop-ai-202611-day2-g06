@@ -79,6 +79,8 @@ if __name__ == "__main__":
         cut_week(n, week, p.lead_in_days, p.timezone)
         prepare_dispatch(n, p.load_shedding_cost)
         load_function(str(ROOT / "workshop/calibration.py"), "calibrate")(n, "grid", snakemake.config)
+        # As solve_week.py since B8: the grid run keeps the Nordic HVDC schedule of the market.
+        load_function(str(ROOT / "workshop/calibration.py"), "calibrate_grid_from_market")(n, market)
         drop_unused(n)
         hook = load_function(str(ROOT / "data/custom_extra_functionality.py"), "custom_extra_functionality")
         terms = border_flows(n)
