@@ -296,6 +296,48 @@ gas all year, spread evenly over all gas plants.
 
 ---
 
+## B6 Experiment: the grid run keeps the market's cross-border trade (not adopted)
+
+**Why.** After B5, January still curtails half of the observed value. The standard grid run
+re-optimises everything, including exports. Real redispatch starts from the market result:
+the TSOs re-dispatch German plants, and the exchange with each neighbour stays as the market
+cleared it.
+
+**Method** ([person_b/exp_fixed_trade.py](person_b/exp_fixed_trade.py); the workflow is not
+changed):
+
+- The grid run is rebuilt exactly as in `solve_week.py`.
+- One constraint is added per neighbour country and hour: the net exchange of DE-LU with that
+  country equals the market run.
+- The exact equality was infeasible. The market run is a German copper plate, so some of its
+  exchanges cannot be delivered through the real grid. The constraint is therefore soft:
+  deviations cost 1000 EUR/MWh, which stands for cross-border redispatch.
+
+**Result** (GWh per week; daily MAE here includes the lead-in Sunday, so it differs slightly
+from the official score):
+
+| | Jan total | Jun total | Tue 7 Jan | Mon 6 Jan | Mon 23 Jun |
+|---|---|---|---|---|---|
+| Observed | 322 | 230 | 103 | 76 | 61 |
+| Grid run as now | 172 | 345 | 25 | 67 | 126 |
+| Grid run, market trade fixed | 503 | 1,176 | 104 | 226 | 265 |
+
+![Fixed-trade experiment](figures/experiment_fixed_trade.png)
+
+**Conclusion.**
+
+- Fixing the trade overshoots almost everywhere: June gets 5 times too much curtailment.
+  Only 7 and 8 January happen to fit.
+- The cause is the market run: as a copper plate with only the border lines limited, it
+  trades volumes the German grid cannot carry. In reality, flow-based market coupling limits
+  the trade beforehand to what the grid can carry.
+- "Keep the market trade" therefore only makes sense once the market trade itself is
+  realistic, that is, with border limits from flow-based market coupling (JAO, published
+  before the auction and allowed for the test week).
+- Not adopted.
+
+---
+
 ## Open points
 
 1. **January curtailment is still half of the observed value.** The 7th of January is the
