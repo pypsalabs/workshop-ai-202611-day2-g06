@@ -342,7 +342,8 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B7 JAO Core limits: net position and maxBex per hour | 23.23 | 16.24 | 19.27 | 22.04 |
 | B8 Norway and Sweden as markets behind 7 HVDC links, flat previous-month price | 22.05 | 20.39 | 40.02 | 17.97 |
 | B8b grid run keeps the market schedule of the Nordic HVDC links | 22.05 | 20.39 | 17.22 | 15.46 |
-| B8c Nordic price by hour of day from the previous month (**current `main`**) | 21.13 | 16.68 | 15.19 | 14.02 |
+| B8c Nordic price by hour of day from the previous month | 21.13 | 16.68 | 15.19 | 14.02 |
+| A8 seasonal French nuclear availability (**current `main`**) | 20.28 | 14.76 | 13.61 | 19.97 |
 
 Current `main`: price bias Jan +14.4, Jun −9.1. Price correlation Jan 0.83,
 Jun 0.93.
@@ -435,6 +436,22 @@ Jun 0.93.
   lignite flexibility).
 - **Allowed next step:** model the causes with pre-auction data, first the French nuclear
   availability from announced outages (REMIT/ENTSO-E).
+
+### A8 seasonal French nuclear availability (done)
+- Found by A7: in June the model's French price was 32 EUR/MWh too low. The model gave French
+  nuclear one yearly factor, 0.715 × 65.7 GW = 47 GW in every month. That is more than the
+  real yearly mean (about 43.5 GW), and EDF schedules its refuelling outages in summer.
+- `_fr_nuclear_seasonal()`: availability in GW per month = French nuclear net generation of
+  2024 in that month (Energy-Charts, `workshop/fr_nuclear/`) plus the usual gap between
+  availability and output (Argus: 1.5 GW, 4 GW in April to August). Jan 49.6, Jun 40.5,
+  Sep 39.4 GW. 2024 is a closed year, so the test week uses nothing from 2025. Announced
+  outages (REMIT) would be better but need an ENTSO-E or RTE token.
+- French price in the model minus observed (diagnosis only): Jan +5 → −0.6, Jun −32 → −2.7.
+- Scores against B8c: price_mae Jan 21.13 → **20.28**, Jun 16.68 → **14.76**. Curtailment
+  Jan 15.17 → **13.61**, **Jun 14.16 → 19.97 (worse)**.
+- **For B:** June curtailment gets worse (363 GWh against 230 observed). With a more expensive
+  France, the June trade changes. Please check whether the June curtailment now shows a
+  different weakness of the grid run.
 
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model

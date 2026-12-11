@@ -270,6 +270,32 @@ def _unit_commitment(n: pypsa.Network) -> None:
         n.generators.loc[sel, attr] = values
 
 
+# A8: French nuclear availability by month, GW. The model had one yearly factor
+# (0.715 of 65.7 GW = 47 GW in every month), but EDF schedules its refuelling
+# outages in summer. Seasonal profile from the previous year: French nuclear net
+# generation 2024 by month (Energy-Charts, workshop/fr_nuclear/), plus the usual
+# gap between availability and output (Argus: 1-2 GW, about 4 GW in April to
+# August when EDF modulates). 2024 is a closed year, so nothing is taken from 2025.
+FR_NUCLEAR_GEN_2024_GW = {
+    1: 48.1, 2: 44.0, 3: 40.1, 4: 36.9, 5: 37.2, 6: 36.5,
+    7: 38.2, 8: 38.2, 9: 37.9, 10: 40.0, 11: 45.6, 12: 49.1,
+}
+FR_NUCLEAR_GAP_GW = {m: 4.0 if 4 <= m <= 8 else 1.5 for m in range(1, 13)}
+
+
+def _fr_nuclear_seasonal(n: pypsa.Network) -> None:
+    """Set the availability of French nuclear to the monthly profile, in GW."""
+    g = n.generators
+    sel = g.index[(g.carrier == "nuclear") & (g.bus.map(n.buses.country) == "FR")]
+    if sel.empty:
+        return
+    month = pd.Series(n.snapshots.month, index=n.snapshots)
+    avail_gw = month.map(FR_NUCLEAR_GEN_2024_GW) + month.map(FR_NUCLEAR_GAP_GW)
+    pu = (avail_gw * 1e3 / g.p_nom[sel].sum()).clip(upper=1.0)
+    n.generators_t.p_max_pu = n.generators_t.p_max_pu.drop(columns=sel, errors="ignore").join(
+        pd.DataFrame({gen: pu for gen in sel}, index=n.snapshots))
+
+
 def _price_changes(n: pypsa.Network) -> None:
     """All changes of Person A (price_mae), one step at a time."""
     _fuel_prices(n)
@@ -278,6 +304,8 @@ def _price_changes(n: pypsa.Network) -> None:
     # A3 must-run, as fixed blocks since 2.2 (unit commitment); was _must_run(n).
     _must_run_blocks(n)
     _biomass_must_run(n)
+    # A8: seasonal French nuclear availability.
+    _fr_nuclear_seasonal(n)
 
 
 # --- Person B: curtailment -------------------------------------------------
