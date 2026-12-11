@@ -267,6 +267,28 @@ notes(s, "Each sub-step has a physical reason: without the fixed schedule the gr
          "(82 against 82) and load shedding in western Denmark is gone. GB, IT, ES are left out because their "
          "prices follow their own wind and solar hour by hour.")
 
+# 10b2 Hard coal (B11)
+s = slide_with_title("Both scores (B11): hard coal in the market",
+                     "Model availability checked against measured output: lignite fits, hard coal was 2 GW too high")
+image(s, FIG / "coal_market_fleet.png", 0.3, 1.45, 8.0, 4.0)
+text(s, 8.5, 1.5, 4.6, 5.8, [
+    "15.3 GW installed, 12.2 GW offered in the model after A2's outages",
+    "Even at 165 EUR/MWh (Jan 2025) hard coal never ran above 7.3 GW: part of the fleet is in grid or "
+    "capacity reserve, outside the day-ahead market",
+    "Cap: 10.0 GW, the highest hourly output of 2024, known before every week of 2025",
+    "Gas not capped: measured data leave out industrial self-supply, so not comparable",
+], size=14, bullet=True)
+table(s, 0.5, 5.6, 7.8, [
+    ["", "price Jan", "price Jun", "curt. Jan", "curt. Jun"],
+    ["before (B8c)", "21.1", "16.7", "15.2", "14.3"],
+    ["+ B11", "20.9", "16.6", "15.0", "14.0"],
+    ["with A8 + B11 (handed in)", "20.2", "14.8", "13.5", "20.3"],
+], col_w=[2.8, 1.25, 1.25, 1.25, 1.25], size=12, highlight_last=True)
+notes(s, "A small gain, but all four scores improve and the reason holds for any week. On top of Person A's "
+         "A8 (French nuclear by month) it still helps a little; June curtailment moves within solver noise "
+         "(about 0.2 GWh per day). Script: workshop/person_b/plot_coal_market.py; change: coal_market_fleet() "
+         "in workshop/calibration.py.")
+
 # 10c Test week prediction (model only, no observed data of the test week)
 s = slide_with_title("Our prediction for the test week, 15–21 September",
                      "Handed in: workshop/submission/2025-09-15.csv. Model lines only, the organisers score it")
@@ -319,7 +341,7 @@ text(s, 0.5, 1.4, 12.3, 5.8, [
     "  the German grid cannot carry; worst on 23 and 27 June",
     "June evening price still 28–36 EUR/MWh too low at 20–22 h; France itself now fits (58 against 62)",
     "GB, IT and ES still missing: they need an hourly price model, not a flat price",
-    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 12)",
+    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 13)",
 ], size=18, bullet=True)
 notes(s, "All data for the test week that we use (JAO limits, fuel prices, Nordic prices of August, 2024 "
          "availability profiles, temperatures) are pre-auction or weather inputs, so the submission follows the rules. "
