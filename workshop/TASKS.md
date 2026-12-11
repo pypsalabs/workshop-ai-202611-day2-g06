@@ -330,7 +330,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B3 net position cap DE-LU | 27.51 | 14.78 | 27.37 | 20.86 |
 | A4 negative bids, market run only | 27.51 | 14.66 | 27.37 | 21.15 |
 | B1b offshore at landing points (by A) | 27.51 | 14.66 | 26.45 | 23.60 |
-| B5 seasonal gas CHP must-run (**current `main`**) | TBD | TBD | TBD | TBD |
+| B5 seasonal gas CHP must-run (**current `main`**) | 26.36 | 14.97 | 21.47 | 23.15 |
 
 Current `main`: price bias Jan +16.9, Jun −4.1. Price correlation Jan 0.89,
 Jun 0.90.

@@ -16,7 +16,8 @@ the work and reuse it in the presentation.
 | B2 | Small rooftop PV cannot be curtailed by TSOs (grid run) | 27.51 | 57.72 | 27.51 | 16.67 |
 | B3 | Net position of DE-LU capped at its 2025 range | 27.37 | 20.86 | 27.51 | 14.78 |
 | B4 | Diagnosis of the low January curtailment (model unchanged) | – | – | – | – |
-| B5 | Seasonal, heat-driven gas CHP must-run | **23.16** | **20.66** | **26.36** | **14.97** |
+| B1b | Offshore wind fed in at its real grid connection points (done by A) | 26.45 | 23.60 | 27.51 | 14.66 |
+| B5 | Seasonal, heat-driven gas CHP must-run | **21.47** | **23.15** | **26.36** | **14.97** |
 
 Each row also contains Person A's changes made before it (fuel prices, plant availability,
 must-run, negative bids). The full chain is in the "Scores, step by step" table of
@@ -26,8 +27,9 @@ better.
 ![Scores step by step](figures/status_scores.png)
 ![Current model against baseline and observed](figures/status_timeseries.png)
 
-**Where we stand:** June curtailment improved from 72.5 to 20.7 GWh per day (−71 %). January
-is still too low: the model curtails 160 GWh, while 322 GWh were observed. The rest of this
+**Where we stand:** June curtailment improved from 72.5 to 23.1 GWh per day (−68 %). January
+is still too low: the model curtails 172 GWh, while 322 GWh were observed. Its error (21.5) is
+now close to the baseline (20.4) again, but for the right reasons. The rest of this
 document explains how we got here.
 
 ### Rules followed in every step
@@ -215,6 +217,32 @@ stay binding in redispatch, so we dropped the idea.
 
 ---
 
+## B1b Offshore wind at its grid connection points (done by Person A)
+
+PyPSA-Eur attached North Sea wind near Kiel and Hamburg (4.2 GW) and none in the Emsland,
+where BorWin1/2 and DolWin1-3 land. `connect_offshore_at_landing_points()` replaces the
+offshore generators of each sea by one generator per landing bus:
+
+| Landing point | GW |
+|---|---|
+| Emsland (Diele, Dörpen West) | 3.8 |
+| Emden Ost / Jade | 2.1 |
+| Büttel | 2.1 |
+| Lubmin | 1.5 |
+| Bentwisch | 0.05 |
+
+The source is the TenneT and 50Hertz project lists. The totals per sea and the capacity
+factor mapping of B1 are unchanged.
+
+**Review by B:** OK. Each landing bus gets the capacity-weighted profile of its sea, so the
+weather differences within a sea are lost. That matters little compared with the location
+error it fixes.
+
+**Result** (before B5): curtailment MAE Jan 27.37 → 26.45, Jun 21.15 → 23.60. The price is
+unchanged, because the market run is one zone.
+
+---
+
 ## B5 Seasonal, heat-driven gas CHP must-run
 
 **Why.** Gas CHP plants must run when the cities need district heat, regardless of the power
@@ -256,8 +284,9 @@ gas all year, spread evenly over all gas plants.
 |---|---|---|---|---|
 | Before (after A4) | 27.51 | 14.66 | 27.37 | 21.15 |
 | After B5 | **26.36** | 14.97 | **23.16** | **20.66** |
+| After B5, together with B1b (current `main`) | 26.36 | 14.97 | **21.47** | 23.15 |
 
-- **January curtailment:** 130 → 160 GWh (observed 322).
+- **January curtailment:** 130 → 160 GWh; 172 GWh together with B1b (observed 322).
 - **January price bias:** +19.2 → +16.9 EUR/MWh.
 - **June:** about the same.
 
