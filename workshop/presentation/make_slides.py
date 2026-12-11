@@ -151,6 +151,40 @@ notes(s, "All four scores are better than the baseline. June curtailment improve
          "curtailment by 34 %, June price by 21 %, January price by 9 %. The January curtailment dip after B1 "
          "was expected: the baseline matched January only because offshore wind was far too high.")
 
+# 4b What the steps mean
+s = slide_with_title("What the steps mean",
+                     "A = Person A (u11, price), B = Person B (u12, curtailment). Order as in the score chart")
+table(s, 0.4, 1.45, 6.1, [
+    ["Step", "Person A: what it changes"],
+    ["A1", "Fuel prices: monthly gas price; lignite cheaper than hard coal"],
+    ["A2a", "Thermal plants 13–20 % unavailable (outages), all countries"],
+    ["A2b", "German biomass at capacity factor 0.45"],
+    ["A3a", "Must-run: 4 GW lignite, 1.5 GW gas CHP (gas later B5)"],
+    ["A3b", "German biomass runs flat (biogas cannot stop)"],
+    ["A4", "Negative bids of wind and solar (EEG), market run"],
+    ["A5", "Unit commitment: minimum load, start-up costs, market run"],
+    ["A8", "French nuclear availability by month (summer outages)"],
+], col_w=[0.8, 5.3], size=11)
+table(s, 6.8, 1.45, 6.1, [
+    ["Step", "Person B: what it changes"],
+    ["B1", "Wind output mapped to measured; offshore to the North Sea"],
+    ["B2", "Small rooftop PV cannot be curtailed by the TSOs"],
+    ["B3", "Net export of DE-LU capped at its 2025 range"],
+    ["B1b", "Offshore wind fed in at its real grid connection (done by A)"],
+    ["B5", "Gas CHP must run for heat, higher in winter"],
+    ["B7", "Hourly trade limits published by JAO before the auction"],
+    ["B8", "Norway and Sweden added behind their HVDC links"],
+    ["B8b", "Grid run keeps the market schedule of these links"],
+    ["B8c", "Nordic price by hour of day (previous month)"],
+    ["B11", "German hard coal capped at 10 GW (2024 maximum)"],
+], col_w=[0.8, 5.3], size=11)
+text(s, 0.4, 6.35, 12.5, 0.9, [
+    "Tried, not in the model: A6 automatic calibration, A7 and B4 diagnoses, B6 grid run keeps market trade, "
+    "B9 weather-dependent line rating, B10 nuclear availability (A8 kept instead)",
+], size=12, color=GREY)
+notes(s, "Each step is added on top of all steps before it; the score chart shows the four scores after each step. "
+         "Details and sources: workshop/TASKS.md (A) and workshop/PERSON_B.md (B).")
+
 # 5 Current time series
 s = slide_with_title("The model now against observed",
                      "Hourly price (top) and hourly curtailment (bottom) of both training weeks")
@@ -341,7 +375,7 @@ text(s, 0.5, 1.4, 12.3, 5.8, [
     "  the German grid cannot carry; worst on 23 and 27 June",
     "June evening price still 28–36 EUR/MWh too low at 20–22 h; France itself now fits (58 against 62)",
     "GB, IT and ES still missing: they need an hourly price model, not a flat price",
-    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 13)",
+    "Test week handed in with A1–A5, A8, B1–B8, B11 (slide 14)",
 ], size=18, bullet=True)
 notes(s, "All data for the test week that we use (JAO limits, fuel prices, Nordic prices of August, 2024 "
          "availability profiles, temperatures) are pre-auction or weather inputs, so the submission follows the rules. "
