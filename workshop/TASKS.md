@@ -147,8 +147,8 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 4 | 1.2 Negative bids for wind and solar | medium | A | open | |
 | later | 2.2 Linear start-up costs | hard | A | open | |
 | 1 | 1.3 Wind capacity factors (offshore first) | medium | B | done | see log B1 |
-| 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | open | |
-| later | Cross-border trade limits (net import and export of DE-LU) | hard | | open | |
+| 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | done (solar) | see log B2 |
+| 3 | Cross-border trade limits (net import and export of DE-LU) | hard | B | done (simple cap) | see log B3 |
 | later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
 | skip | 3.1 Grid run keeps market trade | don't try | | | |
 | skip | 3.2 Flow-based market coupling | don't try | | | |
@@ -206,6 +206,46 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 - **Next for B:** 3.1 is "don't try" according to the organisers. Next is
   solar that the TSO cannot curtail, and `s_max_pu`.
 
+### B2 small rooftop PV (done)
+- `split_small_solar()` runs in the **grid run only**. Each German solar
+  generator is split into a controllable 50 % and a 50 % share of small
+  rooftop systems under 100 kW (Fraunhofer ISE, MaStR evaluation Feb 2024).
+  The small systems are outside Redispatch 2.0, so TSOs cannot curtail them.
+  They get a dispatch reward of −500 EUR/MWh and are curtailed only as a last
+  resort. Both parts keep carrier `solar`, so the score still counts them.
+- Effect: June curtailment MAE 63.2 → 57.7. January stays about the same.
+- Caution: a first version lost half of the solar capacity because of a
+  pandas index error, and its scores looked far too good (Jun 18.8). The
+  function now checks that the total capacity stays the same.
+- `s_max_pu` is not changed. A seasonal line rating (higher in winter, lower in
+  summer) would push both weeks the wrong way.
+
+### B3 net position cap DE-LU (done, simple version)
+- Diagnosis (state after the cap: `workshop/figures/net_export_after_B3.png`): in June
+  the market run exported up to **35 GW** at midday, against at most 15 GW
+  observed. The model disposed of its surplus abroad. That kept the price
+  from going negative, and the grid run could not carry those exports, which
+  inflated the curtailment.
+- `data/custom_extra_functionality.py` → `limit_net_position()`: the hourly
+  net export of DE-LU over all borders is between −16.2 and +18.0 GW, in
+  both runs. These are the minimum and maximum of the measured net position
+  in 2025 without September (Energy-Charts). The yearly extremes are used, not
+  a percentile and not the training weeks.
+- Effect: June price MAE 16.7 → 14.8 and curtailment MAE 57.7 → 20.9.
+  January is unchanged, because the cap hardly binds there.
+- Improvement for later: replace the yearly cap with the daily max net
+  positions of flow-based market coupling (JAO Publication Tool). They are
+  published before the auction, so they are allowed for the test week too.
+
+### Open points for B
+- **January curtailment is too low** (128 against 322 GWh). On 7 Jan the
+  observed value is 103 GWh, the model has 17.
+- **For A:** in January the model exports 6.8 GW on average, against 2.3 GW
+  observed, even without the cap binding. The neighbours look too expensive in
+  the model, or German plants too cheap. This probably also explains part of
+  the January price bias (+19).
+- The solar weekend in June (Sat 28, Sun 29) is still too high.
+
 ### A1 fuel prices (done)
 - `workshop/calibration.py` → `_fuel_prices()`, for all countries:
   - The cost data had lignite at 7.94 EUR/MWh thermal, the same as hard coal
@@ -248,10 +288,12 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | A2a thermal availability | 26.79 | 18.23 | 30.87 | 46.92 |
 | A2b biomass CF 0.45 | 28.18 | 18.68 | 34.23 | 45.22 |
 | A3a must-run lignite and gas | 27.51 | 17.39 | 31.87 | 52.38 |
-| A3b biomass flat (**current `main`**) | 27.51 | 16.67 | 26.93 | 63.16 |
+| A3b biomass flat | 27.51 | 16.67 | 26.93 | 63.16 |
+| B2 small rooftop PV not curtailable (grid run) | 27.51 | 16.67 | 27.51 | 57.72 |
+| B3 net position cap DE-LU (**current `main`**) | 27.51 | 14.78 | 27.37 | 20.86 |
 
-Current `main`: price bias Jan +19.2, Jun −0.8. Price correlation Jan 0.92,
-Jun 0.90.
+Current `main`: price bias Jan +19.2, Jun −3.1. Price correlation Jan 0.92,
+Jun 0.91.
 
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model
