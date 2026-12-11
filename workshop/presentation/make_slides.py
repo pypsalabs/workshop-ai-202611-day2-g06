@@ -263,6 +263,31 @@ notes(s, "Each sub-step has a physical reason: without the fixed schedule the gr
          "(82 against 82) and load shedding in western Denmark is gone. GB, IT, ES are left out because their "
          "prices follow their own wind and solar hour by hour.")
 
+# 10c Test week prediction (model only, no observed data of the test week)
+s = slide_with_title("Our prediction for the test week, 15–21 September",
+                     "Handed in: workshop/submission/2025-09-15.csv. Model lines only, the organisers score it")
+image(s, FIG / "test_week_prediction.png", 0.3, 1.45, 8.0, 5.8)
+text(s, 8.5, 1.5, 4.6, 2.6, [
+    "Same model as for the training weeks (A1–A5, B1–B8), no extra tuning",
+    "Only pre-auction inputs: JAO limits, Nordic prices of August, fuel and CO2 prices",
+    "No observed test week data used",
+], size=14, bullet=True)
+table(s, 8.5, 3.45, 4.5, [
+    ["UTC day", "price", "curt. GWh"],
+    ["Mon 15", "25.2", "53.6"],
+    ["Tue 16", "25.0", "54.6"],
+    ["Wed 17", "51.2", "33.6"],
+    ["Thu 18", "48.3", "25.8"],
+    ["Fri 19", "58.3", "26.0"],
+    ["Sat 20", "36.5", "1.6"],
+    ["Sun 21", "31.1", "70.5"],
+    ["Week", "39.5", "266"],
+], col_w=[1.5, 1.4, 1.6], size=11, highlight_last=True)
+notes(s, "Windy start and end of the week, so low prices and most curtailment on Mon, Tue and Sun. "
+         "29 hours at about 0 EUR/MWh at midday but none below zero: the negative bids of A4 set the price "
+         "only when PV and wind are marginal in the whole zone. Evening peaks reach 160 EUR/MWh on Thu and Fri. "
+         "Day sums are by UTC day; the hand-in file covers Sun 14 Sep 22:00 to Sun 21 Sep 21:00 UTC.")
+
 # 11 What did not work
 s = slide_with_title("What we tried and did not adopt")
 image(s, FIG / "sensitivity_line_limit.png", 0.2, 1.3, 6.4, 3.0)
@@ -289,7 +314,7 @@ text(s, 0.5, 1.4, 12.3, 5.8, [
     "  Candidate: nuclear outages in the late June heat (announced unavailability, REMIT)",
     "GB, IT and ES still missing: they need an hourly price model, not a flat price",
     "Test week (15–21 Sep) runs with all data in place: JAO limits, Nordic prices of August, fuel prices",
-    "  The submission file is ready: workshop/submission/2025-09-15.csv",
+    "  Prediction handed in: workshop/submission/2025-09-15.csv (slide 12)",
 ], size=18, bullet=True)
 notes(s, "All data for the test week that we use (JAO limits, fuel prices, temperatures) are pre-auction or "
          "weather inputs, so the submission follows the rules.")
