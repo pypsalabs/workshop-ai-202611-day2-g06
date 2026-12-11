@@ -145,10 +145,10 @@ image(s, FIG / "status_scores.png", 0.3, 1.5, 12.7, 4.1)
 table(s, 1.6, 5.75, 10.1, [
     ["", "price_mae Jan", "price_mae Jun", "curtailment Jan", "curtailment Jun"],
     ["Baseline", "22.2", "18.7", "20.4", "72.5"],
-    ["Now (A1–A5, B1–B8)", "21.1", "16.7", "15.2", "14.0"],
+    ["Now (A1–A5, B1–B8, B11)", "20.9", "16.6", "15.0", "14.0"],
 ], col_w=[2.9, 1.8, 1.8, 1.8, 1.8], size=14, highlight_last=True)
 notes(s, "All four scores are better than the baseline. June curtailment improved by 81 %, January "
-         "curtailment by 26 %, June price by 11 %, January price by 5 %. The January curtailment dip after B1 "
+         "curtailment by 27 %, June price by 11 %, January price by 6 %. The January curtailment dip after B1 "
          "was expected: the baseline matched January only because offshore wind was far too high.")
 
 # 5 Current time series
@@ -172,10 +172,12 @@ table(s, 0.5, 1.4, 12.3, [
      "FfE 2024, § 51 EEG"],
     ["A5 unit commitment", "Linearised minimum load, up/down times and start-up costs of thermal plants (market run)",
      "PyPSA-Eur unit_commitment.csv"],
+    ["B11 hard coal", "German hard coal capped at its 2024 maximum output, 10 instead of 12.2 GW; the rest "
+                      "sits in grid or capacity reserve", "Energy-Charts 2024"],
 ], col_w=[2.2, 7.4, 2.7], size=13)
 text(s, 0.5, 5.7, 12.3, 1.5, [
     "Effect: price correlation in June 0.90 → 0.93; together with B's trade limits and Nordic markets the "
-    "January price error fell from 28.2 (after realistic wind) to 21.1, below the baseline's 22.2.",
+    "January price error fell from 28.2 (after realistic wind) to 20.9, below the baseline's 22.2.",
 ], size=15, color=GREY)
 notes(s, "Person A's steps. Details and per-step scores in workshop/TASKS.md.")
 
@@ -268,20 +270,20 @@ s = slide_with_title("Our prediction for the test week, 15–21 September",
                      "Handed in: workshop/submission/2025-09-15.csv. Model lines only, the organisers score it")
 image(s, FIG / "test_week_prediction.png", 0.3, 1.45, 8.0, 5.8)
 text(s, 8.5, 1.5, 4.6, 2.6, [
-    "Same model as for the training weeks (A1–A5, B1–B8), no extra tuning",
+    "Same model as for the training weeks (A1–A5, B1–B8, B11), no extra tuning",
     "Only pre-auction inputs: JAO limits, Nordic prices of August, fuel and CO2 prices",
     "No observed test week data used",
 ], size=14, bullet=True)
 table(s, 8.5, 3.45, 4.5, [
     ["UTC day", "price", "curt. GWh"],
     ["Mon 15", "25.2", "53.6"],
-    ["Tue 16", "25.0", "54.6"],
+    ["Tue 16", "25.0", "54.5"],
     ["Wed 17", "51.2", "33.6"],
     ["Thu 18", "48.3", "25.8"],
-    ["Fri 19", "58.3", "26.0"],
-    ["Sat 20", "36.5", "1.6"],
-    ["Sun 21", "31.1", "70.5"],
-    ["Week", "39.5", "266"],
+    ["Fri 19", "58.3", "26.1"],
+    ["Sat 20", "36.5", "0.3"],
+    ["Sun 21", "31.1", "70.6"],
+    ["Week", "39.5", "264"],
 ], col_w=[1.5, 1.4, 1.6], size=11, highlight_last=True)
 notes(s, "Windy start and end of the week, so low prices and most curtailment on Mon, Tue and Sun. "
          "29 hours at about 0 EUR/MWh at midday but none below zero: the negative bids of A4 set the price "
@@ -310,8 +312,10 @@ s = slide_with_title("Open points and next steps")
 text(s, 0.5, 1.4, 12.3, 5.8, [
     "6 Jan is still worse than the baseline: extreme wind on a regional holiday, price +51 EUR/MWh",
     "January curtailment now a bit too high in total (403 against 322 GWh), mainly 6 and 8 Jan",
+    "  Tried (B9): weather-dependent line rating; sits at its +30 % cap, curtailment halves",
+    "  Tried again (B6): grid run keeps market trade; 782 GWh, wrong direction",
     "June evening price about 30 EUR/MWh too low; France 30 EUR/MWh too cheap in June",
-    "  Candidate: nuclear outages in the late June heat (announced unavailability, REMIT)",
+    "  Tried (B10): nuclear availability by month from 2024; France overshoots, June curtailment doubles",
     "GB, IT and ES still missing: they need an hourly price model, not a flat price",
     "Test week (15–21 Sep) runs with all data in place: JAO limits, Nordic prices of August, fuel prices",
     "  Prediction handed in: workshop/submission/2025-09-15.csv (slide 12)",

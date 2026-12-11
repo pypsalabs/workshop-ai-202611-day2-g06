@@ -571,6 +571,23 @@ def calibrate_grid_from_market(n: pypsa.Network, market: pypsa.Network) -> None:
     print(f"Grid run: {len(links)} Nordic HVDC links fixed to the market schedule", flush=True)
 
 
+# B11: hard coal in the German day-ahead market. Part of the 15.3 GW installed sits
+# in grid reserve or capacity reserve and is not offered in the market. At
+# prices far above coal's cost (January 2024, up to 165 EUR/MWh in January
+# 2025) German hard coal never produced more than 10.0 GW in 2024 (Energy-Charts
+# public_power, hourly). The model offered 12.2 GW after A2. 2024 data, so
+# known before every week of 2025. The 2024 maximum already includes outages,
+# so it replaces A2's 20 % for German coal.
+COAL_MARKET_GW_DE = 10.0
+
+
+def coal_market_fleet(n: pypsa.Network) -> None:
+    country = n.generators.bus.map(n.buses.country)
+    sel = n.generators.index[(n.generators.carrier == "coal") & (country == "DE")]
+    n.generators.loc[sel, "p_max_pu"] = COAL_MARKET_GW_DE * 1e3 / n.generators.p_nom[sel].sum()
+    n.generators_t.p_max_pu = n.generators_t.p_max_pu.drop(columns=sel, errors="ignore")
+
+
 # B10: seasonal nuclear availability of the neighbours (refuelling and
 # maintenance), from 2024 output, see workshop/fit_nuclear.py.
 NUCLEAR_AVAILABILITY = HERE.parent / "data/backcast/nuclear_availability_by_month.csv"
@@ -612,6 +629,8 @@ def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     add_nordic_markets(n)
     # B5: heat-driven gas CHP must-run, higher in winter (both runs).
     chp_must_run(n)
+    # B11: German hard coal capped at its 2024 maximum output (both runs).
+    coal_market_fleet(n)
     # B10: nuclear availability by month from 2024, tried and NOT adopted
     # (PERSON_B.md): June price 16.7 -> 15.7, but Jan price 21.1 -> 23.5 and
     # June curtailment 14 -> 28 (more export at midday).

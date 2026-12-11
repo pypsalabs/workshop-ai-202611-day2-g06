@@ -77,7 +77,7 @@ def plot_timeseries() -> None:
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%a %d"))
 
     st.legend_squares(axes[0, 0], [(INK, "observed"), (st.NEUTRAL, "baseline"),
-                                   (BLUE, "now (A1 to A5, B1 to B8)")], loc="lower right")
+                                   (BLUE, "now (A1 to A5, B1 to B8, B11)")], loc="lower right")
     fig.savefig(OUT / "status_timeseries.png", dpi=300)
 
 
@@ -100,8 +100,13 @@ def plot_scores() -> None:
         ("pj", "pn", "Price error (price_mae) step by step, EUR/MWh"),
         ("cj", "cn", "Curtailment error (curtailment_daily_mae_gwh), GWh per day"),
     ]):
-        st.line(ax, x, df[cj], INK, label="Jan")
-        st.line(ax, x, df[cn], BLUE, label="Jun")
+        st.line(ax, x, df[cj], INK)
+        st.line(ax, x, df[cn], BLUE)
+        # End labels, nudged apart when the two lines end close together.
+        jan_up = df[cj].iloc[-1] >= df[cn].iloc[-1]
+        for v, lab, up in ((df[cj].iloc[-1], "Jan", jan_up), (df[cn].iloc[-1], "Jun", not jan_up)):
+            ax.annotate(lab, (x[-1], v), xytext=(9, 5 if up else -5), textcoords="offset points",
+                        va="center", fontsize=7.5, color=INK)
         # Value labels: the higher point of each step above, the lower below.
         for xi, a, b in zip(x, df[cj], df[cn]):
             for v, up in ((a, a >= b), (b, b > a)):

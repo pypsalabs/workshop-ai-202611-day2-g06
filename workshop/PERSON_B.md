@@ -23,7 +23,10 @@ the work and reuse it in the presentation.
 | B7 | Hourly Core flow-based limits from JAO | 19.27 | 22.04 | 23.23 | 16.24 |
 | B8 | Norway and Sweden behind 7 HVDC links (flat previous-month price) | 40.02 | 17.97 | 22.05 | 20.39 |
 | B8b | Grid run keeps the market schedule of these HVDC links | 17.22 | 15.46 | 22.05 | 20.39 |
-| B8c | Nordic price by hour of day from the previous month | **15.19** | **14.02** | **21.13** | **16.68** |
+| B8c | Nordic price by hour of day from the previous month | 15.19 | 14.02 | 21.13 | 16.68 |
+| B9 | Experiment: weather-dependent line rating (not adopted) | 21.56 | 17.28 | 21.13 | 16.68 |
+| B10 | Experiment: neighbours' nuclear availability by month (not adopted) | 17.59 | 27.99 | 23.50 | 15.67 |
+| B11 | German hard coal capped at its 2024 maximum output (10 GW) | **15.01** | **14.02** | **20.91** | **16.65** |
 
 Each row also contains Person A's changes made before it (fuel prices, plant availability,
 must-run, negative bids). The full chain is in the "Scores, step by step" table of
@@ -34,7 +37,7 @@ better.
 ![Current model against baseline and observed](figures/status_timeseries.png)
 
 **Where we stand:** all four scores are better than the baseline. Curtailment MAE: January
-20.4 → 15.2, June 72.5 → 14.0 (−81 %). Price MAE: January 22.2 → 21.1, June 18.7 → 16.7.
+20.4 → 15.0, June 72.5 → 14.0 (−81 %). Price MAE: January 22.2 → 20.9, June 18.7 → 16.7.
 Two days are still worse than the baseline: 6 January (extreme wind on a regional public
 holiday, price +51 EUR/MWh) and 26 June (a 250 EUR/MWh scarcity spike).
 
@@ -582,6 +585,44 @@ which the grid cannot carry: June curtailment doubles. Only the June price impro
 
 ---
 
+## B11 Hard coal: only what the market really offers
+
+**Why.** Model availability after A2 against the highest hourly output measured (Energy-Charts
+`public_power`, Germany):
+
+| GW | Model after A2 | Highest hourly output 2024 | Highest hourly output 2025 by month |
+|---|---|---|---|
+| Lignite | 13.0 | 17.1 | 9.8–13.7 (fits) |
+| Hard coal | **12.2** | **10.0** (99th percentile 8.1) | 3.0–8.5 |
+| Gas | 30.9 | 17.3 | 6.2–17.6 |
+
+- **Hard coal.** In January 2025 prices reached 165 EUR/MWh, far above coal's cost, yet hard
+  coal never produced more than 7.3 GW. Part of the 15.3 GW installed sits in grid reserve or
+  the capacity reserve, outside the day-ahead market.
+- **Gas is left alone.** The public-power data leave out industrial plants that supply their own factories, which are
+  mostly gas, so they cannot be compared with the model's 35.5 GW.
+
+**Change** (`coal_market_fleet()` in `calibration.py`, both runs). German hard coal is capped at
+10.0 GW available, the 2024 maximum: known before every week of 2025 and above the 2025
+maximum of 8.5 GW, so on the cautious side. This maximum already includes outages, so it
+replaces A2's 20 % for German coal. Cap fixed before the run.
+
+**Result.**
+
+| | price Jan | price Jun | curtailment Jan | curtailment Jun |
+|---|---|---|---|---|
+| B8c | 21.13 | 16.68 | 15.17 | 14.26* |
+| B11 | **20.91** | **16.65** | **15.01** | **14.02*** |
+
+\* Solver noise about 0.2 GWh per day.
+
+- A small gain, but no score gets worse.
+- **Test week:** mean price 39.5 EUR/MWh as before, curtailment 264 instead of 266 GWh. It is a
+  windy week, so coal rarely sets the price.
+- The submission file was regenerated.
+
+---
+
 ## Open points
 
 1. **6 January** is still worse than the baseline: price +51 EUR/MWh, curtailment 130
@@ -626,3 +667,6 @@ They read the solved networks in `results/de-backcast-2025/backcast/weeks/`.
 - BMWK, Evaluierung KWKG (gas CHP 54 TWh in 2023): https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Downloads/J-L/kwkg-evaluierung.pdf
 - AG Energiebilanzen, Auswertungstabellen (CHP 103 TWh in 2023): https://ag-energiebilanzen.de/wp-content/uploads/2023/11/awt_2023_d.pdf
 - Bundesnetzagentur, Bericht über die Mindesterzeugung 2019 and 2021: https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/Versorgungssicherheit/Erzeugungskapazitaeten/Mindesterzeugung/start.html
+- Energy-Charts API (Fraunhofer ISE), `public_power` for DE, FR, BE, CH, CZ 2024 and `installed_power` (B10, B11), CC BY 4.0: https://api.energy-charts.info/
+- BMWi, Technologieübersicht: Das deutsche Höchstspannungsnetz (B9): https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Publikationen/Energie/technologieuebersicht.pdf
+- 50Hertz, Witterungsabhängiger Freileitungsbetrieb (B9): https://www.50hertz.com/xspProxy/api/staticfiles/50hertz-client/dokumente/netz/witterungsabhaengiger%20freileitungsbetrieb%20wafb/50hertz_faltblatt_wafb_web.pdf
