@@ -154,10 +154,39 @@ def _must_run(n: pypsa.Network) -> None:
 PV_SHARE_FIT = 60.0 / 97.2
 PV_SHARE_PREMIUM = 0.745 - PV_SHARE_FIT
 WIND_SHARE_PREMIUM = 0.655
-BID_TRANCHES = {
+BID_TRANCHES_A4 = {  # first version, kept for reference
     "solar": [("fit", PV_SHARE_FIT, -150.0), ("premium", PV_SHARE_PREMIUM, -100.0)],
     "onwind": [("premium", WIND_SHARE_PREMIUM, -20.0)],
     "offwind-ac": [("premium", WIND_SHARE_PREMIUM, -20.0)],
+}
+
+# A9: tranches by support cohort from Hirth (2026), "Do wind and solar curtail at
+# negative electricity prices?", arXiv 2609.10053, Figure 4: German fleet 2025 by
+# curtailment threshold, cohort capacities from the plant register (installed
+# capacity, not market outcomes). Solar, 117 GW: 63 GW no incentive at any price
+# (fixed tariff, net metering), 9 GW ground-mounted <= 2015 in the market premium
+# (-67 to -160), 28 GW in the 2016-2025 cohorts under the 6/4/3-hour rules (0 to
+# -50: they keep the premium in short negative spells), 16 GW at 0. Wind, 78 GW:
+# 1 GW fixed tariff, 2 GW offshore 2018-21 (-91 to -124), 53 GW in premium cohorts
+# (0 to -41), 22 GW at 0. Deep ranges at their middle (-110); the rule and premium
+# cohorts spread over their range (below).
+# The paper's measured response rates are not used: those of 2025 include the
+# test week, and applying them without the flexibility that absorbs the rest in
+# reality (batteries, flexible demand) would push prices to the -150 tranche.
+# Thresholds vary within a cohort (strike prices, spell lengths), so a cohort with
+# a range of thresholds is spread evenly over four steps inside its range.
+def _spread(name, share, low, high, steps=4):
+    width = (high - low) / steps
+    return [(f"{name}{i}", share / steps, low + width * (i + 0.5)) for i in range(steps)]
+
+
+BID_TRANCHES = {
+    "solar": [("fit", 63 / 117, -150.0), ("premium", 9 / 117, -110.0),
+              *_spread("rule", 28 / 117, -50.0, 0.0)],      # rest 16/117 at 0
+    "onwind": [("fit", 1 / 78, -150.0), ("offshore", 2 / 78, -110.0),
+               *_spread("premium", 53 / 78, -41.0, 0.0)],   # rest 22/78 at 0
+    "offwind-ac": [("fit", 1 / 78, -150.0), ("offshore", 2 / 78, -110.0),
+                   *_spread("premium", 53 / 78, -41.0, 0.0)],
 }
 GEN_INPUT_ATTRS = [
     "bus", "control", "type", "p_nom", "p_nom_extendable", "p_nom_min",

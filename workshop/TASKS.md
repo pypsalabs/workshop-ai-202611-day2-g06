@@ -344,7 +344,8 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B8b grid run keeps the market schedule of the Nordic HVDC links | 22.05 | 20.39 | 17.22 | 15.46 |
 | B8c Nordic price by hour of day from the previous month | 21.13 | 16.68 | 15.19 | 14.02 |
 | A8 seasonal French nuclear availability | 20.28 | 14.76 | 13.61 | 19.97 |
-| B11 German hard coal capped at its 2024 maximum output, 10 GW (**current `main`**) | 20.20 | 14.75 | 13.53 | 20.28 |
+| B11 German hard coal capped at its 2024 maximum output, 10 GW | 20.20 | 14.75 | 13.53 | 20.28 |
+| A9 wind and solar bids by support cohort (Hirth 2026), on top of B11 (**current `main`**) | XX |
 
 Current `main`: price bias Jan +7.1, Jun −4.5. Price correlation Jan 0.84,
 Jun 0.94 (0.935).
@@ -467,6 +468,26 @@ Jun 0.94 (0.935).
   version with A8 + B11; `workshop/submission/2025-09-15.csv` now holds it (commit 4f81128).
 - Model only (`testwoche_vergleich.png`): mean price 39.5 → 54.0 EUR/MWh (French nuclear in
   September 39.4 instead of 47 GW), peak 161 in both; curtailment 266 → 337 GWh.
+
+### A9 negative prices: wind and solar bids by support cohort (done)
+- Why the model had almost no negative prices: in the 32 observed negative hours of June,
+  the wind and solar that bid 0 (24 GW available) absorbed the surplus; only once was it used
+  up, and then the price fell to −20 (observed −24).
+- `BID_TRANCHES` (A4 kept as `BID_TRANCHES_A4`): cohorts from Hirth (2026), *Do wind and solar
+  curtail at negative electricity prices?*, arXiv 2609.10053, Figure 4 (capacity per cohort from
+  the plant register). Solar: 54 % no incentive (−150), 8 % old premium (−110), **24 % under the
+  6/4/3-hour rules (0 to −50)**, 14 % at 0 (A4 had 25.5 % at 0). Wind: 68 % premium cohorts
+  (0 to −41), 28 % at 0, 3 % deep. Cohorts with a range are spread over four steps in that range.
+- The paper's measured response rates (wind 27 %, solar 9 % in 2025) are **not** used: the 2025
+  values include the test week, and without the flexibility that absorbs the rest in reality
+  (batteries, flexible demand) they push the price to −150.
+- Result: June negative hours 1 → 11 (observed 32), all 11 in observed negative hours (no false
+  alarm), at the weekend. price_mae Jun 14.76 → 14.70, Jan unchanged. Curtailment Jun
+  19.97 → 20.82. A first version with the middle of each range (−20 flat) gave Jun 15.34
+  (too deep on Saturday). Test week, model only: 0 → 2 negative hours.
+- Not reached: the weekday negatives of 23 and 24 June (−20 to −33). There the model exports
+  about 19 GW at midday, of which ~7 GW over non-Core borders (DK, CH, Nordics) — for B.
+- Figure: `workshop/negative_prices/negative_preise.png`.
 
 ### Open points for A (next session)
 - **January is too high by about 20 EUR/MWh.** Error by time of day (model
