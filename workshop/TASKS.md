@@ -124,7 +124,7 @@ We are two people. Each of us owns one score, so our changes rarely touch the
 same thing. Write your name next to "Person A" or "Person B".
 
 - **Person A, price** (`price_mae`): u11
-- **Person B, curtailment** (`curtailment_daily_mae_gwh`): ______
+- **Person B, curtailment** (`curtailment_daily_mae_gwh`): u12
 
 ### Why this order
 The baseline price is squeezed into too narrow a range (model 0 to 107 EUR/MWh,
@@ -144,11 +144,13 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 1 | Fuel prices: monthly gas price, check the lignite merit order | basis | A | done | see log A1 |
 | 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | done | see log A2 |
 | 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | done | see log A3 |
-| 4 | 1.2 Negative bids for wind and solar | medium | A | open | |
+| 4 | 1.2 Negative bids for wind and solar (since B3 the June market curtails ~500 GWh at a price of 0, so this is now the main price lever) | medium | A | open | |
 | later | 2.2 Linear start-up costs | hard | A | open | |
 | 1 | 1.3 Wind capacity factors (offshore first) | medium | B | done | see log B1 |
 | 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | done (solar) | see log B2 |
 | 3 | Cross-border trade limits (net import and export of DE-LU) | hard | B | done (simple cap) | see log B3 |
+| 4 | January curtailment too low (128 vs 322 GWh): find where the model misses congestion | not rated | B | in progress | |
+| later | Daily flow-based max net positions (JAO) instead of the yearly cap | hard | B | open | |
 | later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
 | skip | 3.1 Grid run keeps market trade | don't try | | | |
 | skip | 3.2 Flow-based market coupling | don't try | | | |
