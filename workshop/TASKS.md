@@ -120,15 +120,42 @@ so a better price.
 
 ## Who does what
 
-| Task | Owner | Status | Effect on scores |
-|---|---|---|---|
-| 1.1 Plant availability | | open | |
-| 1.2 Negative bids | | open | |
-| 1.3 Wind capacity factors | | open | |
-| 2.1 Outside markets GB/IT/ES | | open | |
-| 2.2 Linear start-up costs | | open | |
-| 3.1 Grid run keeps market trade | | open | |
-| 3.2 Flow-based market coupling | | open | |
+We are two people. Each of us owns one score, so our changes rarely touch the
+same thing. Write your name next to "Person A" or "Person B".
 
-Change one thing at a time, rerun, and write down the scores from
-`metrics_summary.csv` in the table. Before every push: `git pull --rebase`.
+- **Person A, price** (`price_mae`): ______
+- **Person B, curtailment** (`curtailment_daily_mae_gwh`): ______
+
+### Why this order
+The baseline price is squeezed into too narrow a range (model 0 to 107 EUR/MWh,
+observed −33 to 247). It is too high at night (+20 in Jan), too low in the
+evening (−20 to −49 in Jun) and never negative. Start-up costs, plant outages
+and negative bids are what is missing. In June the model curtails 3 times too
+much, in solar peaks, while the observed curtailment follows the wind.
+
+| Priority | Task | Owner | Status | Effect on scores |
+|---|---|---|---|---|
+| 1 | 2.2 Linear start-up costs and minimum load | A | open | |
+| 2 | 1.1 Plant availability (announced outages) | A | open | |
+| 3 | 1.2 Negative bids for wind and solar | A | open | |
+| 4 | Monthly fuel prices (`conventional: dynamic_fuel_price: true`) | A | open | |
+| 1 | 1.3 Wind capacity factors (offshore first) | B | open | |
+| 2 | 3.1 Grid run keeps market trade | B | open | |
+| 3 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | B | open | |
+| later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | | open | |
+| later | 3.2 Flow-based market coupling (large effort) | | open | |
+
+### Working together without conflicts
+
+- **A:** put your changes in a function of your own in `workshop/calibration.py`,
+  for example `_price_changes(n)`.
+- **B:** do the same, for example `_curtailment_changes(n)`.
+- `calibrate()` only calls the two functions. That way you rarely edit the same
+  lines.
+- Wind (1.3) also changes the price. Tell A when it is pushed, and A reruns
+  before comparing scores.
+- Change one thing at a time, rerun, and write down the scores from
+  `metrics_summary.csv` in the table.
+- Commit small and often. Before every push: `git pull --rebase`. Never
+  force-push.
+- Only one agent runs in each workspace at a time.
