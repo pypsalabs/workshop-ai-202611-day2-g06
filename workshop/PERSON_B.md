@@ -483,6 +483,65 @@ from the model's inputs only; no observed data of the test week was looked at.
 
 ---
 
+## B9 Experiment: weather-dependent line rating (not adopted)
+
+**Why.** January curtails too much (403 against 322 GWh), mostly on 8 January. At the peak
+(8 Jan, 11 UTC) the grid run curtails 15.3 GW: 7.7 of the 7.8 GW offshore wind available
+that hour, 5.6 GW onshore and 2 GW solar, all behind three full lines from Emsland towards the
+Ruhr (72–81, 78–9, 71–78). Behind these lines conventional plants already run at their
+minimum (about 1.2 GW of biomass and gas CHP must-run), so there is nothing left to ramp down.
+In reality TSOs run many northern lines with weather-dependent ratings
+(Freileitungsmonitoring, VDE-AR-N 4210-5): wind cools the conductor, and the line carries more.
+
+**Method** ([fit_dlr.py](fit_dlr.py); hook `weather_dependent_line_rating()` in
+`calibration.py`, switched off):
+
+- Heat balance of IEEE 738 (atlite `line_rating`, same conductor as PyPSA-Eur's
+  `build_line_rating`) for the 170 lines inside Germany, on the model's own 2025 weather; the
+  weakest weather cell along a line counts.
+- Wind scaled from 100 m to 40 m conductor height with the cutout's shear exponent.
+- Factor = current in this hour's weather / current at the static rating conditions of
+  EN 50182 (35 °C, 0.6 m/s across the line, 900 W/m² sun), clipped to [1, 1.3]: at most the
+  ~30 % that BMWi and 50Hertz report for strong wind in northern Germany. Cap fixed before any
+  run.
+
+![Line rating factor](figures/line_rating_factor.png)
+
+**Result.**
+
+- The factor sits at its cap in 92 % of hours, in north and south alike. The static rating is
+  a worst case that almost never happens, so the change acts like a flat +30 % on every line
+  (0.7 → 0.91).
+- Curtailment drops to half of observed in both weeks. The price does not change, because the
+  market run has no German lines.
+
+| | curtailment Jan | curtailment Jun | Jan total, GWh | Jun total, GWh |
+|---|---|---|---|---|
+| Observed | | | 322 | 230 |
+| B8c (current `main`) | 15.19 | 14.02* | 403 | 259 |
+| B9 weather-dependent rating | 21.56 | 17.28 | 171 | 109 |
+
+\* Re-solving B8c unchanged gives 14.18 for June (260 GWh). The solver (COPT, interior
+point) picks between equally cheap solutions, so differences of about 0.2 GWh per day are
+noise.
+
+**Conclusion.** Not adopted. On a 100-node grid the static `s_max_pu` of 0.7 stands in for
+more than the n-1 margin. It also covers loop flows and the detail lost by merging lines.
+Raising the rating on top counts the same headroom twice. Lowering the cap until January
+fits (e.g. 1.1) would be tuning to the training weeks.
+
+**What this means for the other ideas on January.**
+
+- *Grid run keeps the market trade* (B6) and *redispatch from the market schedule* add
+  constraints to the grid run. They can only keep curtailment the same or raise it; B6 raised
+  January 3× and June 5×. Wrong direction while January is already too high.
+- *Mindestfaktor* (Redispatch 2.0: renewables are curtailed only after conventional plants) cannot help
+  either: behind the congested lines only must-run plants are left.
+- *Flow-based market coupling* with PTDFs is rated "don't try" by the organisers (TASKS.md
+  3.2). B7 already takes the published flow-based results (net position, maxBex).
+
+---
+
 ## Open points
 
 1. **6 January** is still worse than the baseline: price +51 EUR/MWh, curtailment 130

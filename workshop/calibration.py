@@ -543,6 +543,20 @@ def calibrate_grid_from_market(n: pypsa.Network, market: pypsa.Network) -> None:
     print(f"Grid run: {len(links)} Nordic HVDC links fixed to the market schedule", flush=True)
 
 
+# B9: weather-dependent rating of German overhead lines (Freileitungsmonitoring),
+# fitted by workshop/fit_dlr.py from the model's own 2025 weather: factor on the
+# static rating, between 1 and 1.3 (BMWi, 50Hertz: up to ~30 % in strong wind).
+LINE_RATING = HERE.parent / "data/backcast/line_rating_factor_de_2025.csv"
+
+
+def weather_dependent_line_rating(n: pypsa.Network) -> None:
+    factor = pd.read_csv(LINE_RATING, index_col=0, parse_dates=True)
+    factor = factor.reindex(n.snapshots)[[c for c in factor.columns if c in n.lines.index]]
+    n.lines_t.s_max_pu = factor.mul(n.lines.s_max_pu[factor.columns], axis=1)
+    print(f"Grid run: weather-dependent rating on {factor.shape[1]} German lines, "
+          f"mean factor {factor.values.mean():.3f}", flush=True)
+
+
 def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     """All changes of Person B (curtailment_daily_mae_gwh)."""
     # B1: wind. Fitted by workshop/fit_wind.py, see workshop/TASKS.md.
@@ -556,6 +570,11 @@ def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     # B2: small rooftop PV is out of reach of TSO redispatch.
     if variant == "grid":
         split_small_solar(n)
+    # B9: weather-dependent line rating, tried and NOT adopted (PERSON_B.md):
+    # the factor sits at its 1.3 cap in 92 % of hours, curtailment falls to half
+    # of observed in both weeks (MAE Jan 15.2 -> 21.6, Jun 14.0 -> 17.3).
+    # if variant == "grid":
+    #     weather_dependent_line_rating(n)
 
 
 def calibrate(n: pypsa.Network, variant: str, config: dict) -> None:
