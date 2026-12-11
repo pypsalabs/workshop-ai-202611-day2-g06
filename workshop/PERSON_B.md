@@ -17,7 +17,9 @@ the work and reuse it in the presentation.
 | B3 | Net position of DE-LU capped at its 2025 range | 27.37 | 20.86 | 27.51 | 14.78 |
 | B4 | Diagnosis of the low January curtailment (model unchanged) | – | – | – | – |
 | B1b | Offshore wind fed in at its real grid connection points (done by A) | 26.45 | 23.60 | 27.51 | 14.66 |
-| B5 | Seasonal, heat-driven gas CHP must-run | **21.47** | **23.15** | **26.36** | **14.97** |
+| B5 | Seasonal, heat-driven gas CHP must-run | 21.47 | 23.15 | 26.36 | 14.97 |
+| B6 | Experiment: grid run keeps the market trade (not adopted) | – | – | – | – |
+| B7 | Hourly Core flow-based limits from JAO | **19.27** | **21.96** | **24.58** | 15.58 |
 
 Each row also contains Person A's changes made before it (fuel prices, plant availability,
 must-run, negative bids). The full chain is in the "Scores, step by step" table of
@@ -27,9 +29,9 @@ better.
 ![Scores step by step](figures/status_scores.png)
 ![Current model against baseline and observed](figures/status_timeseries.png)
 
-**Where we stand:** June curtailment improved from 72.5 to 23.1 GWh per day (−68 %). January
-is still too low: the model curtails 172 GWh, while 322 GWh were observed. Its error (21.5) is
-now close to the baseline (20.4) again, but for the right reasons. The rest of this
+**Where we stand:** both curtailment scores are now better than the baseline: June
+72.5 → 22.0 GWh per day (−70 %), January 20.4 → 19.3. January is still too low in total: the
+model curtails 190 GWh, while 322 GWh were observed. The rest of this
 document explains how we got here.
 
 ### Rules followed in every step
@@ -338,6 +340,65 @@ from the official score):
 
 ---
 
+## B7 Hourly Core flow-based limits from JAO
+
+**Why.** B6 showed that the market's cross-border trade is unrealistic. The market run is a
+German copper plate, limited only by the border lines and B3's yearly cap. In reality, Core
+flow-based market coupling limits the trade every hour to what the grids can carry. In
+January the model exported 6.8 GW on average, against 2.3 GW observed.
+
+**Data** (JAO Publication Tool, Core):
+
+- Only limits that are published **before** the auction were downloaded, which BACKCAST.md
+  allows for every week, including the test week:
+  - `maxNetPos`: minimum and maximum net position of DE-LU within Core;
+  - `maxExchanges`: the maximum bilateral exchange (maxBex) per border.
+- Auction results (net positions, flows) were **not** downloaded for any week.
+- Coverage: the two training weeks and the test week, each with its lead-in days, so
+  648 hours. The interface allows 2 days per request.
+- Scripts: [person_b/fetch_jao.py](person_b/fetch_jao.py) downloads the data,
+  [person_b/build_jao_limits.py](person_b/build_jao_limits.py) builds
+  `data/backcast/jao_core_limits_2025.csv`.
+
+| Mean of the hourly limits, GW | Jan week | Jun week | Sep week |
+|---|---|---|---|
+| Max export of DE-LU within Core | 14.2 | 13.1 | 12.6 |
+| Max import of DE-LU within Core | 17.8 | 15.2 | 14.5 |
+| maxBex DE→NL | 2.6 | 3.1 | 2.1 |
+| maxBex DE→PL | 2.9 | 2.8 | 2.6 |
+| maxBex DE→FR | 7.4 | 7.7 | 5.8 |
+
+(The table averages each month's downloaded days, which are the week plus its lead-in days.)
+
+**What we changed** (`limit_core_trade()` in
+[data/custom_extra_functionality.py](../data/custom_extra_functionality.py), both runs):
+
+- Every hour, the sum of DE-LU's exchanges with the Core neighbours (AT, BE, CZ, FR, NL, PL)
+  stays within the published net position range.
+- The exchange with each Core neighbour stays within its maxBex in both directions.
+- Denmark and Switzerland are not in Core. They keep the line limits, and B3's yearly cap
+  still bounds the total.
+- Hours without JAO data fall back to B3's yearly cap only.
+- The log confirms 216 of 216 hours constrained in all four solves.
+
+**Result.**
+
+| | Price MAE Jan | Price MAE Jun | Curtailment MAE Jan | Curtailment MAE Jun |
+|---|---|---|---|---|
+| Before (B5) | 26.36 | 14.97 | 21.47 | 23.15 |
+| After B7 | **24.58** | 15.58 | **19.27** | **21.96** |
+
+- January curtailment: 172 → 190 GWh.
+- January price bias: +16.9 → +14.2 EUR/MWh.
+- Three of the four scores improve. January curtailment is now better than the baseline for
+  the first time.
+
+**B6 repeated with the realistic market trade:** it still overshoots (Jan 437, Jun 838 GWh;
+observed 322 and 230). The market exchanges are now plausible in total, but the copper-plate
+market still places them in a way the German grid cannot deliver. B6 stays rejected.
+
+---
+
 ## Open points
 
 1. **January curtailment is still half of the observed value.** The 7th of January is the
@@ -349,7 +410,6 @@ from the official score):
 2. **January exports.** The model exports 6.8 GW on average against 2.3 GW observed, without
    the cap binding. The neighbours look too expensive in the model, or German plants too
    cheap. This is shared with Person A.
-3. **JAO daily limits** instead of the yearly net position cap (B3).
 4. **The June solar weekend** (28 and 29 June) still curtails a bit too much.
 
 ## Reproducing

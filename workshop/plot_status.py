@@ -79,7 +79,7 @@ def plot_timeseries() -> None:
                 transform=ax.transAxes, fontsize=7.5, color="#444444", va="bottom")
 
     st.legend_squares(axes[0, 0], [(INK, "observed"), (st.NEUTRAL, "baseline"),
-                                   (BLUE, "now (A1 to A4, B1 to B5)")], loc="lower right")
+                                   (BLUE, "now (A1 to A4, B1 to B7)")], loc="lower right")
     fig.savefig(OUT / "status_timeseries.png", dpi=300)
 
 

@@ -151,7 +151,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 3 | Cross-border trade limits (net import and export of DE-LU) | hard | B | done (simple cap) | see log B3 |
 | 4 | January curtailment too low (128 vs 322 GWh): find where the model misses congestion | not rated | B | diagnosed | see log B4 |
 | 5 | Seasonal heat-driven CHP must-run (winter > summer), replaces the gas part of A3 | not rated | B | done | see workshop/PERSON_B.md |
-| later | Daily flow-based max net positions (JAO) instead of the yearly cap | hard | B | open | |
+| 6 | Hourly flow-based limits from JAO (Core net position, maxBex) | hard | B | done | see PERSON_B.md, B7 |
 | later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
 | skip | 3.1 Grid run keeps market trade | don't try | | | |
 | skip | 3.2 Flow-based market coupling | don't try | | | |
@@ -331,9 +331,10 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | A4 negative bids, market run only | 27.51 | 14.66 | 27.37 | 21.15 |
 | B1b offshore at landing points (by A) | 27.51 | 14.66 | 26.45 | 23.60 |
 | B5 seasonal gas CHP must-run | 26.36 | 14.97 | 21.47 | 23.15 |
-| A5 linear unit commitment, market run only (**current `main`**) | 24.08 | 14.67 | 21.47 | 23.47 |
+| A5 linear unit commitment, market run only | 24.08 | 14.67 | 21.47 | 23.47 |
+| B7 JAO Core limits: net position and maxBex per hour (**current `main`**) | TBD | TBD | TBD | TBD |
 
-Current `main`: price bias Jan +16.9, Jun −4.1. Price correlation Jan 0.89,
+Current `main`: price bias Jan +14.2, Jun −5.8. Price correlation Jan 0.87,
 Jun 0.90.
 
 ### A4 negative bids for wind and solar (done)

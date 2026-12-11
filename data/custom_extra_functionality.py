@@ -33,6 +33,14 @@ NET_POSITION_ZONE = ["DE", "LU"]
 NET_EXPORT_MAX = 18.0e3
 NET_IMPORT_MAX = 16.2e3
 
+# Hourly Core flow-based limits published by JAO before the day-ahead auction
+# (task B7): min/max net position of DE-LU within Core and the maximum
+# bilateral exchange (maxBex) per border. Built by
+# workshop/person_b/build_jao_limits.py. Hours without data keep only the
+# yearly cap above.
+JAO_LIMITS = Path(__file__).resolve().parent / "backcast/jao_core_limits_2025.csv"
+CORE_NEIGHBOURS = ["AT", "BE", "CZ", "FR", "NL", "PL"]
+
 
 def fix_constraints_to_bounds(m):
     """Turn single-variable '-fix-' constraints into variable bounds; return rows moved."""
@@ -79,6 +87,7 @@ def custom_extra_functionality(n, snapshots, snakemake):
 
     # Your own constraints go here, e.g. m.add_constraints(...).
     limit_net_position(n, m)
+    limit_core_trade(n, m, snapshots)
 
 
 def limit_net_position(n, m):
@@ -107,3 +116,52 @@ def limit_net_position(n, m):
     m.add_constraints(net_export >= -NET_IMPORT_MAX, name="DE-LU-net-import-max")
     print(f"Limited net position of {NET_POSITION_ZONE} to "
           f"-{NET_IMPORT_MAX:.0f}..{NET_EXPORT_MAX:.0f} MW", flush=True)
+
+
+def _border_exports(n, m):
+    """Linear expression of the net export of DE-LU to each neighbour country."""
+    ac = n.buses.carrier == "AC"
+    country = n.buses.country
+    zone = n.buses.index[ac & country.isin(NET_POSITION_ZONE)]
+    out = {}
+    for c, var in (("Line", "Line-s"), ("Link", "Link-p")):
+        df = n.static(c)
+        if df.empty or var not in m.variables:
+            continue
+        for name, r in df.iterrows():
+            if r.bus0 in zone and r.bus1 in country.index and ac[r.bus1] and country[r.bus1] not in NET_POSITION_ZONE:
+                cty, sign = country[r.bus1], 1.0
+            elif r.bus1 in zone and r.bus0 in country.index and ac[r.bus0] and country[r.bus0] not in NET_POSITION_ZONE:
+                cty, sign = country[r.bus0], -1.0
+            else:
+                continue
+            term = sign * m.variables[var].sel(name=name)
+            out[cty] = term if cty not in out else out[cty] + term
+    return out
+
+
+def limit_core_trade(n, m, snapshots):
+    """Hourly Core flow-based limits of DE-LU: net position and maxBex per border."""
+    if not JAO_LIMITS.exists():
+        return
+    lim = pd.read_csv(JAO_LIMITS, index_col=0, parse_dates=True).reindex(snapshots)
+    sns = lim.index[lim.notna().all(axis=1)]
+    if sns.empty:
+        print("No JAO limits for these snapshots; yearly cap only", flush=True)
+        return
+    exports = _border_exports(n, m)
+
+    def da(col):
+        return xr.DataArray(lim.loc[sns, col].values, coords={"snapshot": sns}, dims="snapshot")
+
+    core = [exports[c] for c in CORE_NEIGHBOURS if c in exports]
+    core_np = sum(core[1:], core[0]).sel(snapshot=sns)
+    m.add_constraints(core_np <= da("np_max_de"), name="DE-LU-core-np-max")
+    m.add_constraints(core_np >= da("np_min_de"), name="DE-LU-core-np-min")
+    for c in CORE_NEIGHBOURS:
+        if c not in exports:
+            continue
+        e = exports[c].sel(snapshot=sns)
+        m.add_constraints(e <= da(f"bex_DE_{c}"), name=f"DE-LU-maxbex-to-{c}")
+        m.add_constraints(e >= -da(f"bex_{c}_DE"), name=f"DE-LU-maxbex-from-{c}")
+    print(f"Core limits of JAO applied to {len(sns)} of {len(snapshots)} snapshots", flush=True)
