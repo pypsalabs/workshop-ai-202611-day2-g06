@@ -123,7 +123,7 @@ so a better price.
 We are two people. Each of us owns one score, so our changes rarely touch the
 same thing. Write your name next to "Person A" or "Person B".
 
-- **Person A, price** (`price_mae`): ______
+- **Person A, price** (`price_mae`): u11
 - **Person B, curtailment** (`curtailment_daily_mae_gwh`): ______
 
 ### Why this order
