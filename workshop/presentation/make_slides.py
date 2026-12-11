@@ -145,10 +145,10 @@ image(s, FIG / "status_scores.png", 0.3, 1.5, 12.7, 4.1)
 table(s, 1.6, 5.75, 10.1, [
     ["", "price_mae Jan", "price_mae Jun", "curtailment Jan", "curtailment Jun"],
     ["Baseline", "22.2", "18.7", "20.4", "72.5"],
-    ["Now (A1–A5, B1–B8, B11)", "20.9", "16.6", "15.0", "14.0"],
+    ["Now (A1–A5, A8, B1–B8, B11)", "20.2", "14.8", "13.5", "20.3"],
 ], col_w=[2.9, 1.8, 1.8, 1.8, 1.8], size=14, highlight_last=True)
-notes(s, "All four scores are better than the baseline. June curtailment improved by 81 %, January "
-         "curtailment by 27 %, June price by 11 %, January price by 6 %. The January curtailment dip after B1 "
+notes(s, "All four scores are better than the baseline. June curtailment improved by 72 % (81 % before A8), January "
+         "curtailment by 34 %, June price by 21 %, January price by 9 %. The January curtailment dip after B1 "
          "was expected: the baseline matched January only because offshore wind was far too high.")
 
 # 5 Current time series
@@ -172,12 +172,14 @@ table(s, 0.5, 1.4, 12.3, [
      "FfE 2024, § 51 EEG"],
     ["A5 unit commitment", "Linearised minimum load, up/down times and start-up costs of thermal plants (market run)",
      "PyPSA-Eur unit_commitment.csv"],
+    ["A8 French nuclear", "Availability by month from 2024 output plus the availability gap (summer refuelling)",
+     "Energy-Charts 2024, Argus"],
     ["B11 hard coal", "German hard coal capped at its 2024 maximum output, 10 instead of 12.2 GW; the rest "
                       "sits in grid or capacity reserve", "Energy-Charts 2024"],
 ], col_w=[2.2, 7.4, 2.7], size=13)
 text(s, 0.5, 5.7, 12.3, 1.5, [
     "Effect: price correlation in June 0.90 → 0.93; together with B's trade limits and Nordic markets the "
-    "January price error fell from 28.2 (after realistic wind) to 20.9, below the baseline's 22.2.",
+    "January price error fell from 28.2 (after realistic wind) to 20.2, below the baseline's 22.2.",
 ], size=15, color=GREY)
 notes(s, "Person A's steps. Details and per-step scores in workshop/TASKS.md.")
 
@@ -270,25 +272,25 @@ s = slide_with_title("Our prediction for the test week, 15–21 September",
                      "Handed in: workshop/submission/2025-09-15.csv. Model lines only, the organisers score it")
 image(s, FIG / "test_week_prediction.png", 0.3, 1.45, 8.0, 5.8)
 text(s, 8.5, 1.5, 4.6, 2.6, [
-    "Same model as for the training weeks (A1–A5, B1–B8, B11), no extra tuning",
+    "Same model as for the training weeks (A1–A5, A8, B1–B8, B11), no extra tuning",
     "Only pre-auction inputs: JAO limits, Nordic prices of August, fuel and CO2 prices",
     "No observed test week data used",
 ], size=14, bullet=True)
 table(s, 8.5, 3.45, 4.5, [
     ["UTC day", "price", "curt. GWh"],
-    ["Mon 15", "25.2", "53.6"],
-    ["Tue 16", "25.0", "54.5"],
-    ["Wed 17", "51.2", "33.6"],
-    ["Thu 18", "48.3", "25.8"],
-    ["Fri 19", "58.3", "26.1"],
-    ["Sat 20", "36.5", "0.3"],
-    ["Sun 21", "31.1", "70.6"],
-    ["Week", "39.5", "264"],
+    ["Mon 15", "36.5", "54.9"],
+    ["Tue 16", "39.8", "59.4"],
+    ["Wed 17", "68.5", "67.3"],
+    ["Thu 18", "64.0", "44.3"],
+    ["Fri 19", "70.0", "30.4"],
+    ["Sat 20", "50.9", "1.0"],
+    ["Sun 21", "47.8", "78.0"],
+    ["Week", "54.0", "335"],
 ], col_w=[1.5, 1.4, 1.6], size=11, highlight_last=True)
-notes(s, "Windy start and end of the week, so low prices and most curtailment on Mon, Tue and Sun. "
+notes(s, "Windy start and end of the week, so lower prices on Mon, Tue and Sun; curtailment highest Sun, Wed, Tue. "
          "29 hours at about 0 EUR/MWh at midday but none below zero: the negative bids of A4 set the price "
          "only when PV and wind are marginal in the whole zone. Evening peaks reach 160 EUR/MWh on Thu and Fri. "
-         "Day sums are by UTC day; the hand-in file covers Sun 14 Sep 22:00 to Sun 21 Sep 21:00 UTC.")
+         "With A8 (less French nuclear in September) the week mean rose from 39.5 to 54 EUR/MWh. Day sums are by UTC day; the hand-in file covers Sun 14 Sep 22:00 to Sun 21 Sep 21:00 UTC.")
 
 # 11 What did not work
 s = slide_with_title("What we tried and did not adopt")

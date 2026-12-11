@@ -77,7 +77,7 @@ def plot_timeseries() -> None:
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%a %d"))
 
     st.legend_squares(axes[0, 0], [(INK, "observed"), (st.NEUTRAL, "baseline"),
-                                   (BLUE, "now (A1 to A5, B1 to B8, B11)")], loc="lower right")
+                                   (BLUE, "now (A1 to A5, A8, B1 to B8, B11)")], loc="lower right")
     fig.savefig(OUT / "status_timeseries.png", dpi=300)
 
 

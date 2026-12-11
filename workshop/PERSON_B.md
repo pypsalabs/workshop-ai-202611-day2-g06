@@ -26,7 +26,8 @@ the work and reuse it in the presentation.
 | B8c | Nordic price by hour of day from the previous month | 15.19 | 14.02 | 21.13 | 16.68 |
 | B9 | Experiment: weather-dependent line rating (not adopted) | 21.56 | 17.28 | 21.13 | 16.68 |
 | B10 | Experiment: neighbours' nuclear availability by month (not adopted) | 17.59 | 27.99 | 23.50 | 15.67 |
-| B11 | German hard coal capped at its 2024 maximum output (10 GW) | **15.01** | **14.02** | **20.91** | **16.65** |
+| B11 | German hard coal capped at its 2024 maximum output (10 GW), on top of B8c | 15.01 | 14.02 | 20.91 | 16.65 |
+| A8 + B11 | Person A's seasonal French nuclear (A8) together with B11 (current `main`) | **13.53** | 20.28 | **20.20** | **14.75** |
 
 Each row also contains Person A's changes made before it (fuel prices, plant availability,
 must-run, negative bids). The full chain is in the "Scores, step by step" table of
@@ -37,7 +38,7 @@ better.
 ![Current model against baseline and observed](figures/status_timeseries.png)
 
 **Where we stand:** all four scores are better than the baseline. Curtailment MAE: January
-20.4 → 15.0, June 72.5 → 14.0 (−81 %). Price MAE: January 22.2 → 20.9, June 18.7 → 16.7.
+20.4 → 13.5, June 72.5 → 20.3 (−72 %; it was 14.0 before A8). Price MAE: January 22.2 → 20.2, June 18.7 → 14.8.
 Two days are still worse than the baseline: 6 January (extreme wind on a regional public
 holiday, price +51 EUR/MWh) and 26 June (a 250 EUR/MWh scarcity spike).
 
@@ -619,7 +620,11 @@ replaces A2's 20 % for German coal. Cap fixed before the run.
 - A small gain, but no score gets worse.
 - **Test week:** mean price 39.5 EUR/MWh as before, curtailment 264 instead of 266 GWh. It is a
   windy week, so coal rarely sets the price.
-- The submission file was regenerated.
+- **Together with A8** (Person A's seasonal French nuclear, pushed at the same time): A8 alone
+  20.28 / 14.76 / 13.61 / 19.97, A8 + B11 20.20 / 14.75 / 13.53 / 20.28 (price Jan, price Jun,
+  curtailment Jan, curtailment Jun). B11 still helps a little; the June curtailment change is
+  near solver noise.
+- The test week was re-solved with A8 + B11 and the submission file regenerated.
 
 ---
 

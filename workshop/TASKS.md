@@ -344,10 +344,10 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B8b grid run keeps the market schedule of the Nordic HVDC links | 22.05 | 20.39 | 17.22 | 15.46 |
 | B8c Nordic price by hour of day from the previous month | 21.13 | 16.68 | 15.19 | 14.02 |
 | A8 seasonal French nuclear availability | 20.28 | 14.76 | 13.61 | 19.97 |
-| B11 German hard coal capped at its 2024 maximum output, 10 GW (**current `main`**) | PENDING |
+| B11 German hard coal capped at its 2024 maximum output, 10 GW (**current `main`**) | 20.20 | 14.75 | 13.53 | 20.28 |
 
-Current `main`: price bias Jan +9.3, Jun −10.4. Price correlation Jan 0.81,
-Jun 0.94.
+Current `main`: price bias Jan +7.1, Jun −4.5. Price correlation Jan 0.84,
+Jun 0.94 (0.935).
 
 ### A4 negative bids for wind and solar (done)
 - `_negative_bids()`, called last in `calibrate()` so that B1 sees whole
