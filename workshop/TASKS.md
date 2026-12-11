@@ -133,17 +133,25 @@ evening (−20 to −49 in Jun) and never negative. Start-up costs, plant outage
 and negative bids are what is missing. In June the model curtails 3 times too
 much, in solar peaks, while the observed curtailment follows the wind.
 
-| Priority | Task | Owner | Status | Effect on scores |
-|---|---|---|---|---|
-| 1 | 2.2 Linear start-up costs and minimum load | A | open | |
-| 2 | 1.1 Plant availability (announced outages) | A | open | |
-| 3 | 1.2 Negative bids for wind and solar | A | open | |
-| 4 | Monthly fuel prices (`conventional: dynamic_fuel_price: true`) | A | open | |
-| 1 | 1.3 Wind capacity factors (offshore first) | B | open | |
-| 2 | 3.1 Grid run keeps market trade | B | open | |
-| 3 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | B | open | |
-| later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | | open | |
-| later | 3.2 Flow-based market coupling (large effort) | | open | |
+The order follows the organisers' difficulty hints: medium first, hard later,
+and leave out what they advised against. Fuel prices are not on their list but
+come first, because every other change builds on the merit order: today
+lignite (92 to 119 EUR/MWh) is more expensive than hard coal (76 to 103), and
+gas is fixed at 42.9 EUR/MWh instead of the monthly price.
+
+| Priority | Task | Difficulty (organisers) | Owner | Status | Effect on scores |
+|---|---|---|---|---|---|
+| 1 | Fuel prices: monthly gas price, check the lignite merit order | basis | A | open | |
+| 2 | 1.1 Plant availability (announced outages, seasonal availability) | medium | A | open | |
+| 3 | Must-run floors (minimum load of CHP, biomass, lignite) | medium | A | open | |
+| 4 | 1.2 Negative bids for wind and solar | medium | A | open | |
+| later | 2.2 Linear start-up costs | hard | A | open | |
+| 1 | 1.3 Wind capacity factors (offshore first) | medium | B | open | |
+| 2 | Rooftop/distribution solar not curtailable by the TSO; check `s_max_pu` | not rated | B | open | |
+| later | Cross-border trade limits (net import and export of DE-LU) | hard | | open | |
+| later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
+| skip | 3.1 Grid run keeps market trade | don't try | | | |
+| skip | 3.2 Flow-based market coupling | don't try | | | |
 
 ### Working together without conflicts
 
