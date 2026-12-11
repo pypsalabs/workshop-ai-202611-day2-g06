@@ -469,12 +469,88 @@ def chp_must_run(n: pypsa.Network) -> None:
         columns=gens, errors="ignore").join(p_min)
 
 
+NORDIC_PRICES = HERE.parent / "data/backcast/nordic_prices_previous_month_by_hour.csv"
+# Interconnectors from the modelled countries to Norway and Sweden, which the
+# model leaves out (BACKCAST.md, "Known limits"). Nominal capacities from the
+# TSO project pages; the landing point picks the nearest model bus.
+NORDIC_LINKS = [
+    # name, country, landing lon, lat, external zone, MW
+    ("NordLink", "DE", 9.37, 53.92, "NO2", 1400.0),
+    ("Baltic Cable", "DE", 10.80, 53.90, "SE4", 600.0),
+    ("Skagerrak", "DK", 9.58, 56.48, "NO2", 1700.0),
+    ("Konti-Skan", "DK", 10.12, 57.07, "SE3", 715.0),
+    ("Oresund", "DK", 12.55, 55.70, "SE4", 1300.0),
+    ("NorNed", "NL", 6.83, 53.44, "NO2", 700.0),
+    ("SwePol", "PL", 16.95, 54.50, "SE4", 600.0),
+]
+NORDIC_LOCATION = {"NO2": (7.0, 58.5), "SE3": (14.0, 59.0), "SE4": (13.5, 56.0)}
+
+
+def add_nordic_markets(n: pypsa.Network) -> None:
+    """
+    Connect the model to Norway and Sweden (task 2.1, B8).
+
+    Each Nordic zone is a price taker: it buys or sells any amount at the
+    previous month's mean day-ahead price for that hour of the day
+    (Energy-Charts), which is known before every auction of the week. Nordic
+    hydro prices its water against the coupled continental market, so the
+    typical daily shape matters (evening premium). GB, IT and ES are left
+    out: their prices follow their own wind and solar hour by hour.
+    """
+    month = n.snapshots[len(n.snapshots) // 2].month
+    prices = pd.read_csv(NORDIC_PRICES, index_col=[0, 1])
+    if month not in prices.index.get_level_values(0):
+        print(f"No Nordic prices for month {month}; Nordic markets left out", flush=True)
+        return
+    by_hour = prices.loc[month]
+    if "nordic market" not in n.carriers.index:
+        n.add("Carrier", "nordic market")
+    cap = {}
+    for name, cty, lon, lat, zone, mw in NORDIC_LINKS:
+        cand = n.buses[(n.buses.carrier == "AC") & (n.buses.country == cty)]
+        if cand.empty:
+            continue
+        bus = ((cand.x - lon) ** 2 + (cand.y - lat) ** 2).idxmin()
+        ext = f"EXT {zone}"
+        if ext not in n.buses.index:
+            x, y = NORDIC_LOCATION[zone]
+            n.add("Bus", ext, carrier="AC", country=zone[:2], x=x, y=y)
+        n.add("Link", f"{name} {bus}-{zone}", bus0=bus, bus1=ext, carrier="DC",
+              p_nom=mw, p_min_pu=-1.0, efficiency=1.0)
+        cap[zone] = cap.get(zone, 0.0) + mw
+    for zone, mw in cap.items():
+        cost = pd.Series(by_hour[zone].reindex(n.snapshots.hour).values, index=n.snapshots)
+        n.add("Generator", f"EXT {zone} market", bus=f"EXT {zone}", carrier="nordic market",
+              p_nom=mw, p_min_pu=-1.0, p_max_pu=1.0, marginal_cost=cost)
+
+
+def calibrate_grid_from_market(n: pypsa.Network, market: pypsa.Network) -> None:
+    """
+    Grid run only (B8b): HVDC links to Norway and Sweden follow their market
+    schedule hour by hour, as market-coupled HVDC links do in reality. TSOs
+    do not use them freely for redispatch. Called by solve_week.py with the
+    solved market run of the same week.
+    """
+    links = n.links.index[n.links.bus1.str.startswith("EXT ")]
+    links = links.intersection(market.links.index)
+    if links.empty:
+        return
+    sched = market.links_t.p0[links].reindex(n.snapshots) / n.links.p_nom[links]
+    sched = sched.clip(-1.0, 1.0)
+    for attr in ("p_min_pu", "p_max_pu"):
+        df = getattr(n.links_t, attr)
+        setattr(n.links_t, attr, df.drop(columns=links, errors="ignore").join(sched))
+    print(f"Grid run: {len(links)} Nordic HVDC links fixed to the market schedule", flush=True)
+
+
 def _curtailment_changes(n: pypsa.Network, variant: str) -> None:
     """All changes of Person B (curtailment_daily_mae_gwh)."""
     # B1: wind. Fitted by workshop/fit_wind.py, see workshop/TASKS.md.
     reallocate_offshore(n)
     connect_offshore_at_landing_points(n)
     map_wind_availability(n, pd.read_csv(WIND_MAPPING))
+    # B8: Norway and Sweden as price-taking markets behind their interconnectors.
+    add_nordic_markets(n)
     # B5: heat-driven gas CHP must-run, higher in winter (both runs).
     chp_must_run(n)
     # B2: small rooftop PV is out of reach of TSO redispatch.

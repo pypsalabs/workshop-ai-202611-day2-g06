@@ -152,7 +152,7 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | 4 | January curtailment too low (128 vs 322 GWh): find where the model misses congestion | not rated | B | diagnosed | see log B4 |
 | 5 | Seasonal heat-driven CHP must-run (winter > summer), replaces the gas part of A3 | not rated | B | done | see workshop/PERSON_B.md |
 | 6 | Hourly flow-based limits from JAO (Core net position, maxBex) | hard | B | done | see PERSON_B.md, B7 |
-| later | 2.1 Outside markets GB/IT/ES (mainly fixes DK load shedding) | hard | | open | |
+| 7 | 2.1 Outside markets: Norway and Sweden done (B8); GB/IT/ES left out | hard | B | done (Nordic) | see PERSON_B.md, B8 |
 | skip | 3.1 Grid run keeps market trade | don't try | | | |
 | skip | 3.2 Flow-based market coupling | don't try | | | |
 
@@ -275,6 +275,9 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
   either way. Kept because it is the physical location, not fitted.
 
 ### Open points for B
+- **For A (B8b changed the workflow):** `rules/backcast.smk` gives the grid run the solved
+  market run as input, and `solve_week.py` calls `calibrate_grid_from_market(n, market)` from
+  calibration.py if it exists. So the grid run now waits for the market run of the same week.
 - **For A (after B7):** the June price is now 9 EUR/MWh too low on average (MAE 14.7 → 16.2).
   The Core limits keep the midday surplus in Germany. In the model it is curtailed at about 0,
   while in reality it sells at negative prices or is stored. Batteries (missing in the model) or
@@ -336,7 +339,10 @@ gas is fixed at 42.9 EUR/MWh instead of the monthly price.
 | B1b offshore at landing points (by A) | 27.51 | 14.66 | 26.45 | 23.60 |
 | B5 seasonal gas CHP must-run | 26.36 | 14.97 | 21.47 | 23.15 |
 | A5 linear unit commitment, market run only | 24.08 | 14.67 | 21.47 | 23.47 |
-| B7 JAO Core limits: net position and maxBex per hour (**current `main`**) | 23.23 | 16.24 | 19.27 | 22.04 |
+| B7 JAO Core limits: net position and maxBex per hour | 23.23 | 16.24 | 19.27 | 22.04 |
+| B8 Norway and Sweden as markets behind 7 HVDC links, flat previous-month price | 22.05 | 20.39 | 40.02 | 17.97 |
+| B8b grid run keeps the market schedule of the Nordic HVDC links | 22.05 | 20.39 | 17.22 | 15.46 |
+| B8c Nordic price by hour of day from the previous month (**current `main`**) | 21.13 | 16.68 | 15.19 | 14.02 |
 
 Current `main`: price bias Jan +14.4, Jun −9.1. Price correlation Jan 0.83,
 Jun 0.93.

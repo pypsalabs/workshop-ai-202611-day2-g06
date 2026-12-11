@@ -143,6 +143,13 @@ if __name__ == "__main__":
     if snakemake.input.calibration:
         calibrate = load_function(snakemake.input.calibration, "calibrate")
         calibrate(n, variant, snakemake.config)
+        market_fn = snakemake.input.get("market") if hasattr(snakemake.input, "get") else None
+        if variant == "grid" and market_fn:
+            spec = importlib.util.spec_from_file_location("calibration", snakemake.input.calibration)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            if hasattr(module, "calibrate_grid_from_market"):
+                module.calibrate_grid_from_market(n, pypsa.Network(market_fn))
     drop_unused(n)
     if variant == "market":
         merge_price_zone(n, params.price_zone)

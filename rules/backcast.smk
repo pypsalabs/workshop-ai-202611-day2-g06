@@ -57,6 +57,10 @@ rule solve_week:
         network=resources(f"networks/backcast_{BACKCAST_HORIZON}.nc"),
         calibration=config_provider("backcast", "calibration", default=[]),
         custom_extra_functionality=input_custom_extra_functionality,
+        # The grid run starts from the market result (HVDC schedules, B8b).
+        market=lambda w: (
+            BACKCAST_DIR + f"weeks/{w.week}/solved_market.nc" if w.variant == "grid" else []
+        ),
     output:
         network=BACKCAST_DIR + "weeks/{week}/solved_{variant}.nc",
     log:
